@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block topbar_title %}Contrôle des décisions{% endblock %}
+{% block content %}
+{% import "_cellule_controle.html" as cc with context %}
+{% import "_controle_gouvernance_tableau.html" as tab with context %}
+{% import "_gouvernance_pieces.html" as gp with context %}
+<div class="cs-controle-page cs-page-grid">
+<section class="cpt gv tk" data-ecran="gouvernance">
+  <div class="v3-blocs v4-bandeau">
+    {% include "_controle_onglets.html" %}
+    <nav class="v4-bandeau-blocs" aria-label="Vues de la gouvernance">
+      <a class="v3-bloc-bouton{{ ' is-actif' if vue == 'pieces' }}" href="{{ cc.adresse('/controle-gouvernance?vue=pieces') }}"{% if vue == 'pieces' %} aria-current="page"{% endif %}><span class="v4-nom" data-court="{{ mots.vue_pieces_court }}">{{ mots.vue_pieces }}</span></a>
+      <a class="v3-bloc-bouton{{ ' is-actif' if vue == 'tableau' }}" href="{{ cc.adresse('/controle-gouvernance?vue=tableau') }}"{% if vue == 'tableau' %} aria-current="page"{% endif %}><span class="v4-nom" data-court="{{ mots.vue_tableau_court }}">{{ mots.vue_tableau }}</span></a>
+    </nav>
+    <span class="v3-espace"></span>
+    <a class="g-bouton v4-demande{{ ' is-en-cours' if demande.n }}" href="{{ cc.adresse('/tickets') }}" title="{{ demande.titre }}"><span class="v4-lib">{{ demande.libelle }}</span><span class="v4-ico" aria-hidden="true">✉</span> <span class="g-pastille">{{ demande.n }}</span></a>
+    <details class="cpt-aide"><summary class="g-bouton" aria-label="Aide" title="Aide">?</summary>
+      <div class="cpt-aide-corps"><h2>Aide au contrôle des décisions</h2>
+        <p>{{ aide.phrase_machine }}</p><ul>{% for signe, mot in aide.signes %}<li><b>{{ signe }}</b> {{ mot|lower }}</li>{% endfor %}</ul>
+        <p>{{ aide.phrase_personne }}</p><ul>{% for signe, mot in aide.verdicts %}<li><span aria-hidden="true">{{ signe }}</span> {{ mot|lower }}</li>{% endfor %}</ul></div></details>
+  </div>
+  {% if refus %}<p class="cc-refus" role="alert">{{ refus }}</p>{% endif %}
+  <section class="panel" id="vue-{{ vue }}">
+    {% if vue == 'tableau' %}{{ tab.tableau(tableau, gardees, retour, ligne_visee) }}
+    {% else %}{{ gp.pieces(pieces, mots_pieces, retour) }}{% endif %}
+  </section>
+
+  {% if vue == 'tableau' %}{{ cc.fenetre_note(retour) }}{% endif %}
+</section>
+</div>
+{% if vue == 'tableau' %}<script src="/static/tickets_canevas.js?v=20261224-retablir" defer></script>{% endif %}
+{% endblock %}

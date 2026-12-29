@@ -1,0 +1,29 @@
+{% from '_tickets_note.html' import amorce as note_amorce %}
+{% macro fenetre(f, action, retour, ouverte, refus, saisie, ticket='', defauts=none) -%}
+{% set ici = ouverte == f.cle %}
+<div class="fenetre" id="fenetre-{{ f.cle }}" role="dialog" aria-modal="true" aria-labelledby="fen-{{ f.cle }}-titre"{{ '' if ici else ' hidden' }}>
+<form class="f-boite moyenne" method="post" action="{{ action }}">
+  <input type="hidden" name="geste" value="{{ f.cle }}"><input type="hidden" name="retour" value="{{ retour }}">{% if ticket %}<input type="hidden" name="ticket" value="{{ ticket }}">{% endif %}
+  <div class="f-tete"><h2 id="fen-{{ f.cle }}-titre">{{ f.titre }}</h2><button type="button" class="f-fermer" data-fermer aria-label="Fermer">{{ tk_ico('fermer') }}</button></div>
+  <div class="f-corps"><p class="f-question">{{ f.question }}</p>
+    {% if ici and refus %}<p class="f-refus{{ refus|ton_du_refus }}" role="alert">{{ refus }}</p>{% endif %}
+    {{ caller() if caller else '' }}
+    {% for c in f.champs %}{% set valeur = (saisie or {}).get(c.cle, c.defaut) if ici else (defauts or {}).get(c.cle, c.defaut) %}
+      {% if c.genre == 'choix' %}
+      <fieldset class="puces"><legend>{{ c.libelle }}{% if c.aide %} <span class="discret">{{ c.aide }}</span>{% endif %}</legend>
+        {% for o in c.choix %}<label class="puce"><input type="radio" name="{{ c.cle }}" value="{{ o.cle }}" {{ 'checked' if (valeur or '') == o.cle }}>{% if o.intensite %}{{ tk_ico('urgence', {'plein': 'n3', 'clair': 'n2', 'filet': 'n1', 'aucune': 'n0'}[o.intensite]) }}{% endif %}{{ o.libelle }}</label>{% endfor %}</fieldset>
+      {% elif c.genre == 'liste' %}
+      <label class="champ-bloc"><span>{{ c.libelle }}{% if c.requis %} <span class="requis">requis</span>{% elif c.aide %} <span class="discret">{{ c.aide }}</span>{% endif %}</span>
+        <select name="{{ c.cle }}"><option value="">{{ 'Choisir…' if c.requis else 'Personne en particulier' }}</option>{% for o in c.choix %}<option value="{{ o.cle }}" {{ 'selected' if (valeur or '') == o.cle }}>{{ o.libelle }}</option>{% endfor %}</select></label>
+      {% else %}
+      <label class="champ-bloc"><span>{{ c.libelle }}{% if c.requis %} <span class="requis">requis</span>{% elif c.aide %} <span class="discret">{{ c.aide }}</span>{% endif %}</span>
+        {% if c.genre == 'long' %}<textarea rows="4" name="{{ c.cle }}"{% if c.borne %} maxlength="{{ c.borne }}"{% endif %}>{{ valeur }}</textarea>
+        {% else %}<input type="{{ 'date' if c.genre == 'date' else 'text' }}" name="{{ c.cle }}" value="{{ valeur }}"{% if c.borne %} maxlength="{{ c.borne }}"{% endif %} aria-required="{{ 'true' if c.requis else 'false' }}">{% endif %}
+        {% if c.borne %}<small class="discret">{{ c.borne_dite }}</small>{% endif %}</label>
+      {% endif %}
+    {% endfor %}
+    {% if f.cle == 'note' %}{{ note_amorce(ici, saisie) }}{% endif %}
+  </div>
+  <div class="f-pied"><span class="discret">Rien ne s'écrit avant « {{ f.bouton }} ».</span><button type="button" class="bouton" data-fermer>Annuler</button><button type="submit" class="bouton principal">{{ f.bouton }}</button></div>
+</form></div>
+{%- endmacro %}

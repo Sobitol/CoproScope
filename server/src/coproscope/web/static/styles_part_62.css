@@ -1,0 +1,51 @@
+.gv table.cv td { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
+.gv table.cv td[data-k=marge] { min-width: 92px; }
+.gv table.cv td[data-k=decision] { min-width: 320px; }
+.gv table.cv td[data-k=pieces] { min-width: 230px; }
+.gv table.cv td[data-k=montant] { min-width: 190px; }
+.gv table.cv td[data-k=preuve] { min-width: 260px; }
+.gv .gv-compte { margin: 0; font-weight: 600; }
+.gv .gv-pas-encore { margin: 16px 8px; opacity: .7; }
+.gv .gv-decision { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; }
+.gv .gv-decision small { opacity: .75; }
+.gv .gv-part { padding: 3px 0; min-width: 0; }
+.gv .gv-part[hidden] { display: none; }
+.gv .gv-voie { display: flex; gap: 6px; align-items: flex-start; }
+.gv .gv-lib { flex: 0 0 5.6em; overflow-wrap: normal; font-style: normal; font-weight: 600; font-size: .86em; opacity: .85; }
+.gv .gv-val { flex: 1 1 0; min-width: 0; }
+.gv .gv-src { display: block; margin-top: 2px; opacity: .8; }
+.gv .gv-non-lu { opacity: .65; }
+
+.gv .gv-point { flex: 0 0 8px; width: 8px; height: 8px; margin-top: .45em; border-radius: 50%; background: #98a2b3; box-sizing: border-box; }
+.gv .is-disponible > .gv-point { background: #15803d; }
+.gv .is-a-confirmer > .gv-point { background: transparent; border: 1.5px dashed #b45309; border-radius: 1px; }
+.gv .is-manquante.is-exigee > .gv-point, .gv .is-rejetee > .gv-point { background: #b42318; border-radius: 1px; }
+.gv .is-manquante > .gv-point, .gv .is-aucun > .gv-point, .gv .is-sans-objet > .gv-point, .gv .is-pas-de-vote > .gv-point { background: transparent; border: 1.5px solid #98a2b3; }
+.gv .is-declenche > .gv-point { background: transparent; border: 1.5px solid #98a2b3; }
+.gv .is-declenche.is-manque > .gv-point { background: #b42318; border: 0; box-shadow: 0 0 0 2px #fde4e1; }
+
+.gv .gv-cote .gv-montant { display: inline-block; width: calc(50% - 4px); text-align: right; font-variant-numeric: tabular-nums; }
+.gv .gv-montant.is-non-lu { opacity: .65; }
+
+.cv-parties { display: flex; flex-wrap: wrap; gap: 2px 6px; margin-top: 3px; font-weight: 400; }
+.cv-parties.cv-cote { justify-content: space-around; }
+.cv-puce-partie { font: inherit; font-size: .85em; padding: 1px 6px; border: 1px solid currentColor; border-radius: 10px; background: none; color: inherit; cursor: pointer; opacity: .85; }
+.cv-puce-partie:hover, .cv-puce-partie:focus-visible { opacity: 1; }
+.cv-groupe { list-style: none; }
+.cv-groupe-titre { display: block; font-weight: 600; margin-top: 4px; }
+.cv-groupe > ul { list-style: none; margin: 0; padding-left: 14px; }
+.gv .cc-marge .g-signature { display: block; }
+@media (max-width: 760px) {
+  .gv table.cv td[data-k=decision] { min-width: 260px; }
+}
+
+.cpt.gv table.cv thead th[data-k=preuve] { background: inherit; }
+.gv table.cv th[data-k=marge], .gv table.cv td[data-k=marge] { width: 96px; max-width: 120px; }
+
+.gv tr[data-cs-lecteur-ouverte] td[data-k=decision] { background: #eef7f4; box-shadow: inset 5px 0 0 #006b5d; }
+
+.gv .cc-marge { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
+.gv table.cv td[data-k=marge], .gv .cc-marge .g-signature { overflow-wrap: normal; }
+
+.gv .cc-cellule .cc-texte { padding-right: 18px; }
+.gv .v4-cellule-pied:has(.cc-signature) { position: static; grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; }

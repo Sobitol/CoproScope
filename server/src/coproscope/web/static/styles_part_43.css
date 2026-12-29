@@ -1,0 +1,478 @@
+.cs-accueil {
+
+  --cs-acc-rouge: var(--danger);
+  --cs-acc-ambre: var(--warn);
+  --cs-acc-bleu: var(--accent-blue);
+  --cs-acc-vert: var(--accent);
+  --cs-acc-gris: var(--muted);
+  --cs-acc-ligne: var(--line);
+  --cs-acc-muet: var(--muted);
+
+  --cs-acc-f-rouge: #c0392b;
+  --cs-acc-f-ambre: #d08a12;
+  --cs-acc-f-bleu: #7aa2e8;
+  --cs-acc-f-vert: #1e8a55;
+  --cs-acc-f-gris: #b9c1cd;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cs-acc-haut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cs-acc-simplifiee .cs-acc-haut {
+  justify-content: flex-end;
+}
+
+.cs-acc-rang {
+  margin: 0;
+  font-size: 15px;
+}
+
+.cs-acc-interface {
+  display: inline-flex;
+  margin: 0;
+  border: 1px solid var(--cs-acc-ligne);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.cs-acc-interface button {
+  padding: 5px 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cs-acc-interface button.cs-acc-actif {
+  background: #e8eefc;
+  color: var(--cs-acc-bleu);
+  font-weight: 700;
+}
+
+.cs-acc-avis {
+  color: #8a5a00;
+  font-size: 12.5px;
+  cursor: help;
+  white-space: nowrap;
+}
+
+.cs-acc-tuiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.cs-acc-tuile {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border: 1px solid var(--cs-acc-ligne);
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.cs-acc-tuile:hover {
+  background: #f6f9ff;
+}
+
+.cs-acc-ico {
+  font-size: 22px;
+}
+
+.cs-acc-tuile-corps {
+  display: grid;
+  min-width: 0;
+}
+
+.cs-acc-val {
+  font-size: 21px;
+  line-height: 1.1;
+}
+
+.cs-acc-lib {
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cs-acc-det {
+  color: var(--cs-acc-muet);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.cs-acc-rouge { color: var(--cs-acc-rouge); }
+.cs-acc-ambre { color: var(--cs-acc-ambre); }
+.cs-acc-bleu { color: var(--cs-acc-bleu); }
+.cs-acc-vert { color: var(--cs-acc-vert); }
+.cs-acc-gris { color: var(--cs-acc-gris); }
+.cs-acc-fond-rouge { background: var(--cs-acc-f-rouge); }
+.cs-acc-fond-ambre { background: var(--cs-acc-f-ambre); }
+.cs-acc-fond-bleu { background: var(--cs-acc-f-bleu); }
+.cs-acc-fond-vert { background: var(--cs-acc-f-vert); }
+.cs-acc-fond-gris { background: var(--cs-acc-f-gris); }
+
+.cs-acc-outils {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  color: var(--cs-acc-muet);
+  font-size: 12.5px;
+}
+
+.cs-acc-outils p,
+.cs-acc-outils form {
+  margin: 0;
+}
+
+.cs-acc-retablir {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cs-acc-bleu);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.cs-acc-grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(340px, calc(50% - 5px)), 1fr));
+  gap: 8px;
+}
+
+.cs-acc-espace {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--cs-acc-ligne);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.cs-acc-large {
+  grid-column: 1 / -1;
+}
+
+.cs-acc-tete {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.cs-acc-tete h3 {
+  margin: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.cs-acc-tout {
+  margin-left: auto;
+  padding: 1px 8px;
+  border: 1px solid #c9d6f2;
+  border-radius: 6px;
+  color: var(--cs-acc-bleu);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cs-acc-poignee {
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--cs-acc-muet);
+  font-size: 16px;
+  line-height: 1;
+  cursor: grab;
+  touch-action: none;
+}
+
+.cs-acc-poignee:focus-visible {
+  outline: 2px solid var(--cs-acc-bleu);
+}
+
+.cs-acc-tenu {
+  opacity: .45;
+}
+
+.cs-acc-tenu .cs-acc-poignee {
+  cursor: grabbing;
+}
+
+.cs-acc-cible {
+  outline: 2px dashed var(--cs-acc-bleu);
+  outline-offset: 2px;
+}
+
+.cs-acc-manque,
+.cs-acc-vide,
+.cs-acc-phrase {
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.cs-acc-manque,
+.cs-acc-vide {
+  color: var(--cs-acc-muet);
+}
+
+.cs-acc-ne-sait-pas {
+  margin: 0;
+  color: var(--cs-acc-ambre);
+  font-size: 12.5px;
+}
+
+.cs-acc-suite {
+  margin: 0;
+  color: var(--cs-acc-muet);
+  font-size: 12.5px;
+}
+
+.cs-acc-rond-zone {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.cs-acc-rond {
+  display: grid;
+  width: 96px;
+  height: 96px;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.cs-acc-rond > span {
+  display: grid;
+  width: 68px;
+  height: 68px;
+  place-content: center;
+  border-radius: 50%;
+  background: #fff;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.cs-acc-rond b {
+  font-size: 19px;
+}
+
+.cs-acc-rond small {
+  color: var(--cs-acc-muet);
+  font-size: 11px;
+}
+
+.cs-acc-leg {
+  display: grid;
+  margin: 0;
+  gap: 1px;
+}
+
+.cs-acc-leg > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.cs-acc-leg dt {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.cs-acc-leg dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.cs-acc-leg-ligne {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 2px 14px;
+}
+
+.cs-acc-pastille {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.cs-acc-non-repris {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.cs-acc-barre {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #e8ebf0;
+}
+
+.cs-acc-sous-titre {
+  margin: 2px 0 0;
+  color: var(--cs-acc-muet);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.cs-acc-lignes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cs-acc-lignes li,
+.cs-acc-lignes li > a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.cs-acc-lignes li {
+  padding: 3px 2px;
+  border-top: 1px solid #eef1f5;
+  font-size: 13.5px;
+}
+
+.cs-acc-lignes li > a {
+  grid-column: 1 / -1;
+  color: inherit;
+  text-decoration: none;
+}
+
+.cs-acc-lignes li > a:hover span:first-child {
+  text-decoration: underline;
+}
+
+.cs-acc-q {
+  color: var(--cs-acc-muet);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.cs-acc-alertes-liste li {
+  display: block;
+}
+
+.cs-acc-alertes-liste li > a {
+  display: inline;
+}
+
+.cs-acc-alertes-liste small {
+  display: block;
+  color: var(--cs-acc-muet);
+  font-size: 12.5px;
+}
+
+.cs-acc-compte {
+  display: inline-grid;
+  min-width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 1.5px solid #e8a19a;
+  border-radius: 11px;
+  color: var(--cs-acc-rouge);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cs-acc-chiffres {
+  display: grid;
+  margin: 0;
+}
+
+.cs-acc-chiffres > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 4px 2px;
+  border-top: 1px solid #eef1f5;
+  font-size: 13.5px;
+}
+
+.cs-acc-chiffres dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.cs-acc-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+}
+
+.cs-acc-table th {
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--cs-acc-ligne);
+  color: var(--cs-acc-muet);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.cs-acc-table td {
+  padding: 3px 6px;
+  border-bottom: 1px solid #f0f2f6;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+.cs-acc-c-niv { width: 12em; }
+.cs-acc-c-lieu { width: 22%; }
+.cs-acc-c-date { width: 7.5em; }
+.cs-acc-c-statut { width: 8.5em; }
+
+.cs-acc-u-plein { color: #fff; }
+.cs-acc-u-clair,
+.cs-acc-u-filet { color: #912018; box-shadow: inset 0 0 0 1px #e9a39b; }
+
+.cs-acc-niv {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #eef1f5;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cs-acc-niv.cs-acc-u-plein { background: #b42318; }
+.cs-acc-niv.cs-acc-u-clair { background: #fee4e2; }
+.cs-acc-niv.cs-acc-u-filet { background: #fff; }
+
+@media (max-width: 1100px) {
+  .cs-acc-c-statut {
+    width: 7em;
+  }
+}

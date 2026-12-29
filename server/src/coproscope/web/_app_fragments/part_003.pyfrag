@@ -1,0 +1,479 @@
+            f"      <dt>Sujets ouverts</dt><dd>{_html_escape(summary.get('open_topics_count', 0))}</dd>",
+            f"      <dt>Restriction</dt><dd>{_html_escape(restrictions.get('label') or 'Diffusion a relire')}</dd>",
+            "    </dl>",
+            "    <nav aria-label=\"Telechargements derives\">",
+            f"      <a href=\"{_html_escape(links.get('txt', '#'))}\">Telecharger TXT</a>",
+            f"      <a href=\"{_html_escape(links.get('json', '#'))}\">Telecharger JSON</a>",
+            f"      <a href=\"{_html_escape(links.get('self', '/exports/passation'))}\">Actualiser l'apercu</a>",
+            "    </nav>",
+            "    <section><h2>Sections incluses</h2>",
+            section_items,
+            "    </section>",
+            "    <section><h2>Elements exclus ou bloques</h2>",
+            excluded_items,
+            "    </section>",
+            "    <section><h2>Restrictions</h2>",
+            f"      <p>{_html_escape(restrictions.get('reason') or 'Relire avant partage externe.')}</p>",
+            "    </section>",
+            "    <section><h2>Apercu de contenu</h2>",
+            preview_sections,
+            "    </section>",
+            "    <section><h2>Evenements</h2>",
+            events,
+            "    </section>",
+            "    <section><h2>Documents</h2>",
+            documents,
+            "    </section>",
+            "    <section><h2>Formats disponibles</h2>",
+            format_html,
+            "    </section>",
+            "  </main>",
+            "</body>",
+            "</html>",
+        ]
+    )
+
+
+def create_app(
+    instance: InstanceConfig,
+    year: int = 2025,
+    access_token: str | None = None,
+    *,
+    prewarm_dashboard: bool = False,
+    instance_switcher_href: str | None = None,
+    recette_mode: bool = False,
+    rebrancher: frozenset[str] = frozenset(),
+    poste_reel: bool = False,
+):
+    FastAPI, HTTPException, Request, HTMLResponse, RedirectResponse, Response, StaticFiles, Jinja2Templates = _require_web_stack()
+    RECETTE_MODE_COOKIE_NAME = "coproscope_recette_mode"
+
+    from .debranchement import rebranchements
+
+    rebranches = rebranchements(rebrancher)
+    app = FastAPI(title="CoproScope local", docs_url=None, redoc_url=None)
+    from .porte_application import installer as installer_la_porte, refus_de_la_porte, reponse_de_refus
+
+    installer_la_porte(app)
+    app.state.instance = instance
+    templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+    from .commit_servi import lire_commit_servi
+
+    templates.env.globals["commit_servi"] = lire_commit_servi()
+    from .debranchement import chemins_non_servis, neutraliser_liens
+
+    app.state.liens_non_servis = chemins_non_servis(rebranches)
+    app.state.neutraliser_liens = True
+    _template_response = templates.TemplateResponse
+
+    from .etat_des_ecrans import en_pause as _en_pause, etats as _etats_des_ecrans, griser_liens
+
+    def _template_response_sans_lien_mort(*args, **kwargs):
+        contexte = kwargs.get("context") or {}
+        requete = kwargs.get("request") or contexte.get("request")
+        etats_ecrans = _etats_des_ecrans(app.state.instance)
+        adresse = "" if requete is None else str(requete.url.path) + ("?" + requete.url.query if requete.url.query else "")
+        etat = _en_pause(etats_ecrans, adresse) if requete is not None and "name" in kwargs else None
+        partage = {"etats_ecrans": etats_ecrans, "en_pause_pour": lambda cible: _en_pause(etats_ecrans, str(cible or ""))}
+        if etat is not None:
+            kwargs = {**kwargs, "name": "ecran_en_pause.html", "context": {**contexte, **partage, "ecran_en_pause": etat}}
+        elif "context" in kwargs:
+            kwargs = {**kwargs, "context": {**contexte, **partage}}
+        reponse = _template_response(*args, **kwargs)
+        if app.state.neutraliser_liens and b"<a" in reponse.body:
+            corps, compte = neutraliser_liens(reponse.body.decode("utf-8"), app.state.liens_non_servis)
+            corps, grises = griser_liens(corps, etats_ecrans)
+            if compte or grises:
+                reponse.body = corps.encode("utf-8")
+                reponse.headers["content-length"] = str(len(reponse.body))
+        return reponse
+
+    templates.TemplateResponse = _template_response_sans_lien_mort
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+    dashboard_cache: dict[str, dict[str, object] | None] = {"model": None}
+
+    def _dashboard_model() -> dict[str, object]:
+        cached = dashboard_cache.get("model")
+        if isinstance(cached, dict):
+            return cached
+        model = build_dashboard_model(instance, year)
+        dashboard_cache["model"] = model
+        return model
+
+    def _invalidate_dashboard_model_cache() -> None:
+        dashboard_cache["model"] = None
+
+    def _public_missing_pieces_model() -> dict[str, object] | None:
+        try:
+            return build_public_missing_pieces_model(instance, year)
+        except PublicReadModelUnavailable:
+            if public_reconstruction_db_path(instance) is None:
+                return None
+            return build_empty_public_missing_pieces_model(instance, year)
+
+    def _public_actions_model(scope: str = "", priority: str = "", status: str = "") -> dict[str, object] | None:
+        try:
+            return build_public_actions_model(instance, year, scope=scope, priority=priority, status=status)
+        except PublicReadModelUnavailable:
+            return None
+
+    def _is_public_path(path: str) -> bool:
+        return path in PUBLIC_PATHS or any(path.startswith(prefix) for prefix in PUBLIC_PATH_PREFIXES)
+
+    def _request_has_token(request: FastAPIRequest) -> bool:
+        if not access_token:
+            return False
+        supplied = (
+            request.query_params.get("token")
+            or request.headers.get("x-coproscope-token", "")
+            or request.cookies.get(TOKEN_COOKIE_NAME, "")
+        )
+        return bool(supplied and secrets.compare_digest(str(supplied), access_token))
+
+    def _require_token(request: FastAPIRequest) -> None:
+        if not access_token:
+            return
+        if not _request_has_token(request):
+            raise HTTPException(status_code=403, detail="Jeton local requis.")
+
+    def _token_suffix(request: FastAPIRequest) -> str:
+        if not access_token or not _request_has_token(request):
+            return ""
+        return f"token={quote(access_token)}"
+
+    def _token_value(request: FastAPIRequest) -> str:
+        if not access_token or not _request_has_token(request):
+            return ""
+        return access_token
+
+    def _url_with_token(request: FastAPIRequest, path: str) -> str:
+        suffix = _token_suffix(request)
+        if not suffix:
+            return path
+        separator = "&" if "?" in path else "?"
+        return f"{path}{separator}{suffix}"
+
+    def _is_recette_mode_enabled(request: FastAPIRequest) -> bool:
+        cookie_value = request.cookies.get(RECETTE_MODE_COOKIE_NAME, "").lower()
+        if cookie_value:
+            return cookie_value in {"1", "true", "on"}
+        return recette_mode
+
+    @app.middleware("http")
+    async def _local_token_gate(request: FastAPIRequest, call_next):
+        refus = refus_de_la_porte(request)
+        if refus is not None:
+            return reponse_de_refus(request, refus)
+        if access_token and not _is_public_path(str(request.url.path)) and not _request_has_token(request):
+            return Response("Jeton local requis.", status_code=403, media_type="text/plain; charset=utf-8")
+        response = await call_next(request)
+        if access_token and _request_has_token(request):
+            response.set_cookie(
+                TOKEN_COOKIE_NAME,
+                access_token,
+                httponly=True,
+                samesite="lax",
+                secure=False,
+            )
+        return response
+
+    def context(request: FastAPIRequest, page: str, **extra: object) -> dict[str, object]:
+        model = extra.pop("model", None)
+        if model is None:
+            model = _dashboard_model()
+        values: dict[str, object] = {
+            "request": request,
+            "page": page,
+            "model": model,
+            "ui_token_query": f"?{_token_suffix(request)}" if _token_suffix(request) else "",
+            "ui_token_param": _token_suffix(request),
+            "instance_switcher_href": _url_with_token(request, instance_switcher_href) if instance_switcher_href else "",
+            "recette_mode_enabled": recette_mode,
+            "recette_mode_cookie_name": RECETTE_MODE_COOKIE_NAME,
+        }
+        if page in CONTEXT_BANNER_PAGES:
+            values["context_banner"] = build_context_banner(
+                instance,
+                next_action_href="",
+            )
+        values.update(extra)
+        return values
+
+    from .refus_des_regles import exiger_les_regles, installer as installer_le_refus
+
+    installer_le_refus(app, templates, context, lambda: _shell_model(instance, year))
+
+    def _filtered_actions(scope: str = "", priority: str = "", status: str = "") -> tuple[dict[str, object], list[dict[str, str]]]:
+        public_model = _public_actions_model(scope=scope, priority=priority, status=status)
+        if public_model is not None:
+            return public_model, list(public_model.get("action_items", []))
+        model = _dashboard_model()
+        actions = filter_action_items(
+            model["action_items"],
+            scope=scope,
+            priority=priority,
+            status=status,
+        )
+        return model, actions
+
+    def _query_suffix(scope: str = "", priority: str = "", status: str = "", token: str = "") -> str:
+        query = {
+            key: value
+            for key, value in {
+                "scope": scope,
+                "priority": priority,
+                "status": status,
+                "token": token,
+            }.items()
+            if value
+        }
+        return f"?{urlencode(query)}" if query else ""
+
+    def _download_headers(filename: str) -> dict[str, str]:
+        return {
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+        }
+
+    from .erreurs_pages import register_erreurs_pages
+    register_erreurs_pages(app, templates, context, lambda: _shell_model(instance, year))
+
+    from .recette_mode import register_recette_routes
+    register_recette_routes(app, templates, context, instance, _require_token, _is_recette_mode_enabled, HTMLResponse, Response, _download_headers)
+
+    from .accueil_route import register_accueil_routes
+    register_accueil_routes(app, templates, context, instance, year, dashboard_model=_dashboard_model,
+                            url_with_token=_url_with_token, require_token=_require_token)
+
+    from .comptes_controle_view import register_comptes_controle_routes
+    register_comptes_controle_routes(app, templates, context, instance, year, _require_token, _shell_model, HTMLResponse)
+
+    @app.get("/documents", response_class=HTMLResponse)
+    def documents(request: FastAPIRequest, q: str = "", famille: str = "", exercice: str = "", fragment: str = "",
+                  tri: str = ""):
+        from . import documents_explorateur as explorateur
+        from ..modules.lisibilite import refus_dates
+        from .documents_cites import lire_citations
+        from .recherche_documents import modele_recherche
+        from .tri_des_tableaux import TRI_NON_GARDE, lire_tri
+
+        exiger_les_regles(instance)
+        model = _dashboard_model()
+        documents_model = model.get("documents", {}) if isinstance(model, dict) else {}
+        table = documents_model.get("documents") if isinstance(documents_model, dict) else None
+        lignes = list(getattr(table, "rows", []) or [])
+        recherche = modele_recherche(instance, lignes, q, plafond=len(lignes) + 1)
+        choix = lire_tri(instance, explorateur.ECRAN, explorateur.COLONNES_TRIEES, explorateur.TRI_PAR_DEFAUT)
+        arbre = explorateur.construire_arbre(
+            lignes, famille, exercice, refus_dates(instance), tri=choix, citations=lire_citations(instance),
+            resultats=recherche["lignes"] if recherche.get("active") else None)
+        arbre["tri_non_garde"] = TRI_NON_GARDE if tri == "non_garde" else ""
+        if fragment == "1":
+            reponse = templates.TemplateResponse(
+                request=request,
+                name="_documents_explorateur.html",
+                context=context(request, "documents", model=model, arbre=arbre),
+            )
+            reponse.headers["Cache-Control"] = "no-store"
+            return reponse
+        from .debranchement import entree
+
+        ajout = entree("ajouter_document", rebranches, classe="button-link secondary", libelle="Ajouter une pièce",
+                       raison="Pas encore branché : CoproScope n'a pas encore d'écran pour ajouter une pièce.")
+        return templates.TemplateResponse(
+            request=request,
+            name="documents.html",
+            context=context(request, "documents", model=model, recherche=recherche, arbre=arbre, ajout=ajout),
+        )
+
+    from .documents_tri_route import register_documents_tri_routes
+
+    register_documents_tri_routes(app, _require_token, _url_with_token)
+
+    from .documents_synthese_route import register_documents_synthese_route
+
+    register_documents_synthese_route(app, templates, context, dashboard_model=_dashboard_model, instance=instance)
+
+    if "ajouter_document" in rebranches:
+        @app.get("/documents/ajouter", response_class=HTMLResponse)
+        def document_intake_page(request: FastAPIRequest):
+            from ._depot_chaine import arret_a_afficher
+            from .accuse_depot import servir_accuse
+            from .document_intake_view import template_context
+
+            _require_token(request)
+            deposit_id = str(request.query_params.get("depot") or "")
+            selected = read_deposit_manifest(instance, deposit_id) if deposit_id else None
+            source = str(request.query_params.get("source") or "")
+            intake_rows, intake_sources = _document_intake_page_rows_and_sources(instance, selected, source)
+            return templates.TemplateResponse(
+                request=request,
+                name="document_intake.html",
+                context=context(
+                    request,
+                    "document_intake",
+                    selected_deposit=selected,
+                    arret_du_depot=arret_a_afficher(selected),
+                    accuse_depot=servir_accuse(instance, selected, depot_demande=deposit_id),
+                    intake_source=intake_sources["selected_source"],
+                    intake_sources=intake_sources,
+                    pipeline_status=_safe_form_text(request.query_params.get("status"), fallback=""),
+                    **template_context(intake_rows),
+                ),
+            )
+
+        from .document_intake_route import register_document_intake_write_routes
+        register_document_intake_write_routes(
+            app, instance, _require_token, _url_with_token,
+            _invalidate_dashboard_model_cache, _safe_form_text, HTTPException,
+        )
+
+    from .remarques import register_remarques_routes
+    register_remarques_routes(app, _require_token, _token_value, poste_reel=poste_reel)
+    if "relais_ia" in rebranches:
+        from .relais_ia_route import register_relais_ia_routes
+        register_relais_ia_routes(app, _require_token, _token_value, poste_reel=poste_reel)
+    from .docops_feedback_route import register_docops_feedback_routes
+    register_docops_feedback_routes(app, templates, context, instance, year, _require_token, _shell_model, HTTPException, HTMLResponse, Response, _download_headers)
+
+    from .lisibilite_route import register_lisibilite_routes
+    register_lisibilite_routes(
+        app, templates, context, instance, year, _require_token, _shell_model,
+        HTMLResponse, _url_with_token,
+    )
+
+    @app.get("/documents/{doc_id}", response_class=HTMLResponse)
+    def document_detail(request: FastAPIRequest, doc_id: str):
+        from .document_viewer import DocumentNotFoundError, build_document_detail
+        from .lecteur_view import etat_pour_la_fiche
+
+        exiger_les_regles(instance)
+        try:
+            detail = build_document_detail(instance, doc_id, request.query_params.get("page", ""))
+        except DocumentNotFoundError as exc:
+            raise HTTPException(status_code=404, detail="Document introuvable.") from exc
+        return templates.TemplateResponse(
+            request=request,
+            name="document_detail.html",
+            context=context(request, "documents", document_detail=detail, lecture=etat_pour_la_fiche(instance, doc_id)),
+        )
+
+    from .pdftrace_routes import register_pdftrace_routes
+    register_pdftrace_routes(app, instance, _require_token, _url_with_token, _invalidate_dashboard_model_cache, templates, context)
+
+    from .lecteur_routes import register_lecteur_routes
+    register_lecteur_routes(app, instance, _require_token)
+    from .lecteur_page import register_lecteur_page
+    register_lecteur_page(app, templates, context, instance, year, _require_token, _shell_model, HTMLResponse)
+
+    @app.get("/pieces", response_class=HTMLResponse)
+    def pieces(request: FastAPIRequest):
+        exiger_les_regles(instance)
+        if request.query_params.get("proof") == "missing":
+            public_model = _public_missing_pieces_model()
+            if public_model is not None:
+                return templates.TemplateResponse(
+                    request=request,
+                    name="pieces.html",
+                    context=context(request, "pieces", model=public_model),
+                )
+        return templates.TemplateResponse(request=request, name="pieces.html", context=context(request, "pieces"))
+
+    @app.get("/pieces/{piece_id}", response_class=HTMLResponse)
+    def piece_detail(request: FastAPIRequest, piece_id: str):
+        from .piece_detail_view import build_piece_detail
+
+        exiger_les_regles(instance)
+        model = _dashboard_model()
+        detail = build_piece_detail(instance, year, piece_id, dict(request.query_params), dashboard_model=model)
+        return templates.TemplateResponse(
+            request=request,
+            name="piece_detail.html",
+            context=context(request, "pieces", model=model, piece_detail=detail),
+        )
+
+    @app.get("/demandes", response_class=HTMLResponse)
+    def requests_page(request: FastAPIRequest):
+        from .requests_view import template_context
+
+        _require_token(request)
+        return templates.TemplateResponse(
+            request=request,
+            name="requests.html",
+            context=context(request, "requests", model=_shell_model(instance, year), **template_context(instance, year)),
+        )
+
+    @app.get("/demandes/relance", response_class=HTMLResponse)
+    def relance_syndic_page(
+        request: FastAPIRequest,
+        request_id: str = "",
+        action_id: str = "",
+        piece_id: str = "",
+        piece_detail: str = "",
+        sent: str = "",
+        sent_id: str = "",
+    ):
+        from .relance_syndic_view import build_relance_syndic_view
+
+        _require_token(request)
+        model = _dashboard_model() if piece_detail or piece_id else _shell_model(instance, year)
+        return templates.TemplateResponse(
+            request=request,
+            name="relance_syndic.html",
+            context=context(
+                request,
+                "requests",
+                model=model,
+                relance=build_relance_syndic_view(
+                    instance,
+                    year,
+                    request_id=request_id,
+                    action_id=action_id,
+                    piece_id=piece_id,
+                    piece_detail=piece_detail,
+                    sent=sent,
+                    sent_id=sent_id,
+                    dashboard_model=model if piece_detail or piece_id else None,
+                ),
+            ),
+        )
+
+    from .agcontentieux_route import register_agcontentieux_routes
+    register_agcontentieux_routes(
+        app, templates, context, instance, year, _require_token, _shell_model, HTMLResponse
+    )
+
+    from .controle_gouvernance_route import register_controle_gouvernance_routes
+    register_controle_gouvernance_routes(
+        app, templates, context, instance, year, _require_token, _shell_model, HTMLResponse
+    )
+
+    from .cellule_controle_route import register_cellule_controle_routes
+    register_cellule_controle_routes(app, instance, _require_token)
+    from .canevas_colonnes_route import register_canevas_colonnes_routes
+    register_canevas_colonnes_routes(app, instance, _require_token)
+
+    from .feature_routes import register_feature_routes; register_feature_routes(app, templates, context, year, _require_token, HTMLResponse, rebranches)
+    @app.get("/chantiers", response_class=HTMLResponse)
+    def workstreams(request: FastAPIRequest):
+        exiger_les_regles(instance)
+        return templates.TemplateResponse(request=request, name="workstreams.html", context=context(request, "workstreams"))
+
+    @app.get("/chantiers/{event_id}")
+    def workstream_detail(request: FastAPIRequest, event_id: str):
+        exiger_les_regles(instance)
+        public_event_id = public_memory_event_id(event_id)
+        if public_event_id == DEMO_MEMORY_EVENT_ID:
+            return templates.TemplateResponse(
+                request=request,
+                name="memory_event_detail.html",
+                context=context(
+                    request,
+                    "workstreams",
+                    memory_event=build_memory_event_detail(public_event_id, dict(request.query_params)),
+                ),
+            )
+        query_name = "selected" if public_event_id in _known_memoire_event_route_ids(_dashboard_model()) else "event_missing"
+        target = f"/chantiers?{urlencode({query_name: public_event_id})}"
+        return RedirectResponse(_url_with_token(request, target), status_code=303)
+

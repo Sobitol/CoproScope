@@ -1,0 +1,37 @@
+{% import "_tickets_canevas.html" as cv %}
+{% import "_cellule_controle.html" as cc with context %}
+
+{% macro partie(p, nom, retour) -%}
+<div class="gv-part gv-voie is-{{ p.point }}{{ ' is-declenche' if p.declenche }}{{ ' is-manque' if p.manque }}{{ ' is-exigee' if p.exigee }}" data-part="{{ p.cle }}" data-val="{{ p.val }}"{% if p.nom_des_bulles %} data-nom="{{ p.nom_des_bulles }}"{% endif %}>
+  <span class="gv-point"{% if p.manque %} title="{{ p.manque }}" role="img" aria-label="{{ p.manque }}" tabindex="0"{% elif p.titre %} title="{{ p.titre }}"{% endif %}></span>
+  <em class="gv-lib">{{ nom }}</em>
+  <div class="gv-val"{% if p.titre and not p.tickets %} title="{{ p.titre }}"{% endif %}>{% if p.tickets %}{% for t in p.tickets %}<a class="gv-ticket" href="{{ cc.adresse(t.href) }}" title="{{ t.titre }}">{{ t.numero }} · {{ t.objet }} ›</a> <span class="gv-puce">{{ t.etat }}</span>{% endfor %}{% elif p.cellule %}{{ cc.cellule(p.cellule, retour) }}{% else %}<span class="gv-non-lu"{% if p.titre %} title="{{ p.titre }}"{% endif %}>{{ p.texte }}</span>{% endif %}
+  {% if p.source %}<small class="gv-src"><a{% if p.source.href %} data-cs-lecteur href="{{ cc.adresse(p.source.href) }}"{% endif %}{% if p.source.titre %} title="{{ p.source.titre }}"{% endif %}>{{ p.source.nom }}</a>{% if p.source.situe %}, {{ p.source.situe }}{% endif %}</small>{% endif %}
+  {% for o in p.comptes %}<small class="gv-src"><a class="gv-vers-comptes" href="{{ cc.adresse(o.href) }}" title="{{ o.titre }}">{{ o.nom }} ›</a></small>{% endfor %}
+  {% for s in p.autres_sources %}<small class="gv-src"><a{% if s.href %} data-cs-lecteur href="{{ cc.adresse(s.href) }}"{% endif %}{% if s.titre %} title="{{ s.titre }}"{% endif %}>{{ s.nom }}</a>{% if s.situe %}, {{ s.situe }}{% endif %}</small>{% endfor %}</div>
+</div>
+{%- endmacro %}
+
+{% macro montant(p) -%}
+<div class="gv-part gv-montant{{ ' is-non-lu' if not p.lu }}" data-part="{{ p.cle }}" data-tri="{{ p.tri }}"{% if p.titre %} title="{{ p.titre }}"{% endif %}>{{ p.texte }}</div>
+{%- endmacro %}
+
+{% macro tableau(t, gardees, retour, ligne_visee) -%}
+{% set garde = {'ecran': 'gouvernance', 'adresse': cc.adresse('/canevas/colonnes'), 'gardees': gardees, 'tri_initial': 'montant:-1'} %}
+{% set noms = {} %}{% for g in t.colonnes if g.parties %}{% for p in g.parties %}{% set _ = noms.update({p.k: p.t}) %}{% endfor %}{% endfor %}
+{% set compte %}<p class="gv-compte"><span data-cv-compte data-mot="{{ t.mots.decisions }}" data-tri="{{ t.mots.triees }}">{{ t.n }} {{ t.mots.decisions }}{{ 's' if t.n > 1 }} sur {{ t.total }}</span></p>{% endset %}
+{% call cv.tableau('gouvernance', 'Les décisions et leurs contrôles', t.colonnes, t.mots.vide, compte, t.n, garde) %}
+{% for l in t.lignes %}
+{% set p = l.parties %}
+<tr class="cv-ligne gv-ligne{{ ' repere' if l.id == ligne_visee }}" data-id="{{ l.id }}" data-cs-ligne="{{ l.id }}"{% if l.id == ligne_visee %} id="ligne-{{ l.id }}" tabindex="-1"{% endif %}>
+  <td data-k="marge" class="gv-marge" data-val="{{ l.marge.mot }}">{{ cc.marge(l.marge, 'acte', l.id, retour, l.empreinte, l.exercice) }}</td>
+  <td data-k="decision" class="gv-instance" data-val="{{ l.source }}">
+    <div class="gv-decision"><small{% if l.copies %} class="gv-copies" title="{{ l.copies }}"{% endif %}>{{ l.source }} · {{ l.titre }}</small><b>{{ l.objet }}</b></div>
+    {% for k in ('resolution', 'seuil', 'avis', 'concurrence') %}{{ partie(p[k], noms[k], retour) }}{% endfor %}</td>
+  <td data-k="pieces" class="gv-pieces">{% for k in ('devis', 'annexe') %}{{ partie(p[k], noms[k], retour) }}{% endfor %}</td>
+  <td data-k="montant" class="gv-cote" data-tri="{{ p.prevu.tri }}">{{ montant(p.prevu) }}{{ montant(p.paye) }}</td>
+  <td data-k="preuve" class="gv-preuve">{{ partie(p.execution, noms.execution, retour) }}{{ partie(p.ticket, noms.ticket, retour) }}</td>
+</tr>
+{% endfor %}
+{% endcall %}
+{%- endmacro %}

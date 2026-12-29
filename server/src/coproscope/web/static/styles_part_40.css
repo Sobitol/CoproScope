@@ -1,0 +1,107 @@
+.suivis { display: grid; gap: 14px; }
+.suivis-entete h2 { margin: 0; }
+.suivis-lead { margin: 4px 0 0; color: var(--ink); }
+.suivis-cohabitation { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+
+.suivis-vide {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  padding: 16px 18px;
+}
+.suivis-vide h3 { margin: 0 0 6px; }
+.suivis-aide { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 12px 0 0; }
+.suivis-aide dt { font-weight: 600; }
+.suivis-aide dd { margin: 0; overflow-wrap: anywhere; }
+
+.suivis-boites { display: flex; flex-wrap: wrap; gap: 8px; }
+.suivis-boite {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink);
+  text-decoration: none;
+}
+.suivis-boite:hover { border-color: var(--accent); }
+.suivis-boite.est-active { border-color: var(--accent); background: var(--accent-soft); }
+.suivis-boite__compte { font-variant-numeric: tabular-nums; }
+.suivis-boite:focus-visible, .suivis-table a:focus-visible, .suivis-fiche a:focus-visible {
+  outline: 3px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.suivis-import { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.suivis-alerte { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); }
+
+.suivis-table-cadre { overflow-x: auto; }
+
+.suivis-table { width: 100%; border-collapse: collapse; background: var(--panel); table-layout: auto; }
+.suivis-table th:nth-child(-n+2), .suivis-table td:nth-child(-n+2) { white-space: nowrap; width: 1%; }
+.suivis-table th:nth-child(3), .suivis-table td:nth-child(3) { width: 40%; }
+.suivis-table caption { text-align: left; padding: 0 0 6px; color: var(--muted); }
+.suivis-table th, .suivis-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.suivis-table th { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+.suivis-table td small { color: var(--muted); }
+.suivis-table tr.est-clos td { color: var(--muted); }
+.suivis-titre { font-weight: 600; }
+.suivis-urgent {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.suivis-attend { color: var(--warn); font-weight: 600; }
+.suivis-boite-vide { color: var(--muted); }
+
+.suivis-fiche {
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--panel);
+  padding: 14px 18px;
+}
+.suivis-fiche__entete { display: grid; gap: 2px; position: relative; padding-right: 130px; }
+.suivis-fiche__entete h3 { margin: 0; }
+.suivis-fiche__num, .suivis-fiche__objet { margin: 0; color: var(--muted); }
+.suivis-fiche__fermer { position: absolute; top: 0; right: 0; }
+.suivis-fiche__faits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px 16px;
+  margin: 12px 0;
+}
+.suivis-fiche__faits dt { font-size: 0.85rem; color: var(--muted); }
+.suivis-fiche__faits dd { margin: 2px 0 0; }
+.suivis-fiche h4 { margin: 12px 0 6px; }
+.suivis-fil { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.suivis-fil li { border-left: 3px solid var(--line); padding-left: 10px; }
+.suivis-fil__date { font-variant-numeric: tabular-nums; font-weight: 600; margin-right: 8px; }
+.suivis-fil__type { margin-right: 8px; }
+.suivis-fil__qui { color: var(--muted); }
+.suivis-fil__resume, .suivis-fil__source { margin: 2px 0 0; }
+.suivis-fil__source { color: var(--muted); font-size: 0.85rem; }
+.suivis-signalements { margin: 0; padding-left: 18px; }
+
+@media (max-width: 760px) {
+  .suivis-fiche__entete { padding-right: 0; }
+  .suivis-fiche__fermer { position: static; }
+  .suivis-table thead { display: none; }
+  .suivis-table, .suivis-table tbody, .suivis-table tr, .suivis-table td { display: block; width: 100%; }
+  .suivis-table th:nth-child(-n+2), .suivis-table td:nth-child(-n+2),
+  .suivis-table th:nth-child(3), .suivis-table td:nth-child(3) { width: 100%; white-space: normal; }
+  .suivis-table caption { display: block; }
+  .suivis-table tr { border-bottom: 1px solid var(--line); padding: 6px 0; }
+  .suivis-table td { border-bottom: 0; padding: 2px 4px; }
+  .suivis-table td[data-label]::before { content: attr(data-label) " : "; color: var(--muted); }
+}

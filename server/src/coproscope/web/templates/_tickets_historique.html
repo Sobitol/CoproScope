@@ -1,0 +1,11 @@
+{% macro contenu(h, lien_dit) -%}
+{%- if h.depliable -%}
+<tr class="cv-detail" data-de="{{ h.cle }}" hidden><td colspan="7"><div class="cv-contenu">
+{%- if h.lignes -%}
+<div class="note-lignes">{% for ln in h.lignes %}<p class="nl niv-{{ ln.niveau }}">{%- if ln.tache -%}<span class="case-lue{{ ' cochee' if ln.faite }}" role="img" aria-label="{{ 'tâche faite' if ln.faite else 'tâche non faite' }}"></span>{%- endif -%}{%- for ps in ln.passages -%}{%- if ps.lien -%}<a class="passage pas-{{ ps.genre }}" href="{{ lien_dit(ps.lien) }}">{{ ps.texte }}</a>{%- elif ps.genre -%}<span class="passage pas-{{ ps.genre }}">{{ ps.texte }}</span>{%- else -%}{{ ps.texte }}{%- endif -%}{%- endfor -%}</p>{% endfor %}</div>
+{%- else -%}
+<p class="texte-ecrit">{{ h.contenu }}</p>
+{%- endif -%}
+</div></td></tr>
+{%- endif -%}
+{%- endmacro %}

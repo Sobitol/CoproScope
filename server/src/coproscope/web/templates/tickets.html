@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% import "_tickets_macros.html" as m %}
+{% import "_tickets_fenetres.html" as fen %}
+{% import "_tickets_panier.html" as pan %}
+{% set page_tickets = tickets %}
+{% macro token_href(href) -%}
+  {%- set raw_href = href|default('#') -%}
+  {%- if ui_token_param and raw_href != '#' -%}
+    {{- raw_href -}}{{- '&' if '?' in raw_href else '?' -}}{{- ui_token_param -}}
+  {%- else -%}
+    {{- raw_href -}}
+  {%- endif -%}
+{%- endmacro %}
+{% macro bouton_filtre(b, groupe, icone='', classe='') -%}
+  <a class="filtre {{ classe }}" role="button" href="{{ token_href(b.adresse) }}" aria-pressed="{{ 'true' if b.actif else 'false' }}" data-groupe="{{ groupe }}" data-valeur="{{ b.cle }}">{{ icone }}<span class="mot">{{ b.libelle }}</span><b class="nb">{{ b.compte }}</b></a>
+{%- endmacro %}
+{% block topbar_title %}Tickets{% endblock %}
+{% block content %}
+{% set p = page_tickets %}
+<div class="tk" id="tk-page">
+<div class="tete"><div class="titres"><h2 class="tk-h1">Tickets</h2><p class="sous-titre">Les sujets que suit le conseil, et qui doit agir.</p></div>
+<div class="actions-tete">{{ pan.bouton(panier) }}<button type="button" class="bouton" data-ouvrir-fenetre="creer">{{ tk_ico('plus') }}Nouveau ticket</button></div></div>
+
+{% if p.etat == 'absent' %}
+<section class="etat-vide" aria-labelledby="vide-titre"><div class="vide-icone">{{ tk_ico('ticket') }}</div>
+<h2 id="vide-titre">{{ t.absent_titre }}</h2>
+<p>{{ t.absent_texte }}</p></section>
+{% elif p.etat == 'vide' %}
+<section class="etat-vide" aria-labelledby="vide-titre"><div class="vide-icone">{{ tk_ico('ticket') }}</div>
+<h2 id="vide-titre">Aucun ticket pour l'instant</h2>
+<p>Vos tickets s'afficheront ici, une ligne par ticket : qui doit agir, et ce qui presse.</p></section>
+{% else %}
+<section class="synthese" aria-label="Synthèse des tickets ouverts">
+  <div class="groupe groupe-qui" role="group" aria-labelledby="g-qui"><span class="g-titre" id="g-qui">Qui doit agir maintenant<button type="button" class="i" title="{{ t.aide_qui }}" aria-label="{{ t.aide_qui }}">i</button></span>
+  {% for b in p.qui %}{{ bouton_filtre(b, 'qui', tk_ico(m.ICONE_QUI[b.cle])) }}{% endfor %}</div>
+  <div class="groupe" role="group" aria-labelledby="g-urg"><span class="g-titre" id="g-urg">Urgence, selon le conseil<button type="button" class="i" title="Le niveau est donné par le conseil. « Sans niveau » réunit les tickets pas encore évalués, ceux dont l'urgence est passée, et ceux dont le niveau a été retiré." aria-label="Le niveau est donné par le conseil. « Sans niveau » réunit les tickets pas encore évalués, ceux dont l'urgence est passée, et ceux dont le niveau a été retiré.">i</button></span>
+  {% for b in p.urgence %}{{ bouton_filtre(b, 'urg', tk_ico('urgence', m.INTENSITE_ICONE[b.intensite]), 'u-' ~ b.intensite) }}{% endfor %}
+  <a class="filtre petit" role="button" href="{{ token_href(p.echues.adresse) }}" aria-pressed="{{ 'true' if p.echues.actif else 'false' }}" data-groupe="urg" data-valeur="echues"><b>{{ p.echues.compte }}</b><span class="mot">urgence{{ 's' if p.echues.compte > 1 else '' }} passée{{ 's' if p.echues.compte > 1 else '' }}</span></a></div>
+  <div class="bascule-vue" role="group" aria-label="Vue">{% for b in p.bascule_vue %}<a role="button" href="{{ token_href(b.adresse) }}" aria-pressed="{{ 'true' if b.actif else 'false' }}" data-vue="{{ b.cle }}">{{ tk_ico('liste' if b.cle == 'liste' else 'echeance') }}{{ b.libelle }}</a>{% endfor %}</div>
+</section>
+<div class="regle">
+  <label class="filtre-liste">Filtrer la liste <input type="text" data-filtre-liste placeholder="numéro ou mots de l'objet" autocomplete="off" spellcheck="false"></label>
+  <span class="tri">{{ p.tri_texte }}<button type="button" class="i" title="{{ p.tri_bulle }}" aria-label="{{ p.tri_bulle }}">i</button></span>
+  {% for b in p.bascules %}<label class="coche"><input type="checkbox" data-adresse="{{ token_href(b.adresse) }}" {{ 'checked' if b.actif }}> {{ b.libelle }}</label>{% endfor %}
+  <label class="choix-type">Type <select data-adresse-type>
+    <option value="">tous</option>
+    {% for cle, libelle in p.types %}<option value="{{ cle }}" {{ 'selected' if p.type_actif == cle }}>{{ libelle|lower }}</option>{% endfor %}</select></label>
+  <button type="button" class="lien" data-replier>Tout replier</button>
+  {% if p.filtres_actifs %}<a class="lien" href="{{ token_href(p.adresse_sans_filtre) }}">Retirer les filtres</a>{% endif %}
+  <span class="compte-liste" aria-live="polite"><b class="nb">{{ p.compte }}</b> ticket{{ 's' if p.compte > 1 }} {{ 'affiché' if p.filtres_actifs or p.bascules[1].actif else 'ouvert' }}{{ 's' if p.compte > 1 }}</span>
+</div>
+{% if p.filtres_ignores %}<p class="recherche-active" role="status">Filtres ignorés, que la page ne connaît pas : {% for k, v in p.filtres_ignores %}{{ k }}={{ v }}{{ ', ' if not loop.last }}{% endfor %}.</p>{% endif %}
+{% if p.derriere %}<p class="aussi-derriere"><a class="lien" href="{{ token_href(p.derriere.adresse) }}">{{ 'Voir tous les tickets du syndic' if p.derriere.actif else 'Le syndic devra aussi agir, après le conseil, sur ' ~ p.derriere.compte ~ ' autres tickets. Les voir' }}</a></p>{% endif %}
+
+{% if p.vue == 'agenda' %}
+<div class="vue-agenda"><p class="discret ag-aide">L'agenda compte des dates, pas des tickets : un ticket qui a deux dates y paraît deux fois. Trois sortes de dates : une date limite, la fin d'une urgence, et ce que vous avez prévu de faire.</p>
+{% for g in p.agenda %}<section class="ag-groupe" data-groupe-agenda="{{ g.cle }}"><h3 class="ag-titre{{ ' depasse' if g.cle == 'depassees' else '' }}">{{ tk_ico('depasse' if g.cle == 'depassees' else 'echeance') }}{{ g.libelle }}{% if g.debut %}, du <time datetime="{{ g.debut }}">{{ g.debut|jjmm }}</time> au <time datetime="{{ g.fin }}">{{ g.fin|jjmm }}</time>{% endif %} <span class="discret">· {{ g.entrees|length }} date{{ 's' if g.entrees|length > 1 }}</span></h3>
+<ul class="ag-liste">{% for e in g.entrees %}<li class="ag" data-num="{{ e.numero }}"><span class="ag-date"><time datetime="{{ e.date.date }}">{{ e.date.date|jjmm }}</time></span><span class="ag-genre g-{{ e.date.genre }}">{{ tk_ico(m.ICONE_DATE[e.date.genre]) }}{{ e.date.libelle_genre }}</span><a class="ag-ticket" href="{{ token_href('/tickets?fiche=' ~ e.ticket_id) }}">{{ e.numero }} {{ e.objet }}</a>{% if e.date.sur_quoi %}<span class="ag-sur">pour : {{ e.date.sur_quoi }}</span>{% endif %}{% if e.date.depassee_depuis %} <span class="depasse">dépassée depuis {{ m.jours(e.date.depassee_depuis) }}</span>{% endif %}</li>{% else %}<li class="discret ag-rien">Aucune date.</li>{% endfor %}</ul></section>{% endfor %}</div>
+{% elif p.vide %}
+<p class="vide-filtre" role="status">{{ p.vide }} {% if p.filtres_actifs %}<a class="lien" href="{{ token_href(p.adresse_sans_filtre) }}">Retirer les filtres</a>{% elif not p.bascules[1].actif %}<a class="lien" href="{{ token_href(p.bascules[1].adresse) }}">Afficher les clos</a>{% endif %}</p>
+{% else %}
+<div class="zone-liste"><table class="liste tickets rangee" aria-label="Tickets" data-colonnes="tickets">
+<thead><tr>
+  <th data-col="fl" style="width:30px" scope="col"><span class="cache">Déplier</span></th>
+  <th data-col="num" style="width:66px" scope="col"><button type="button" class="tri" data-trier="num">N°<span class="fleche-tri" aria-hidden="true"></span></button></th>
+  <th data-col="objet" scope="col"><button type="button" class="tri" data-trier="objet">Objet<span class="fleche-tri" aria-hidden="true"></span></button></th>
+  <th data-col="attend" style="width:162px" scope="col"><button type="button" class="tri" data-trier="attend">Qui doit agir<span class="fleche-tri" aria-hidden="true"></span></button></th>
+  <th data-col="depuis" style="width:110px" scope="col"><button type="button" class="tri" data-trier="depuis">Attend depuis<span class="fleche-tri" aria-hidden="true"></span></button></th>
+  <th data-col="urgence" style="width:166px" scope="col"><button type="button" class="tri" data-trier="urgence">Urgence<span class="fleche-tri" aria-hidden="true"></span></button></th>
+  <th data-col="date" style="width:162px" scope="col"><button type="button" class="tri" data-trier="date">Prochaine date<span class="fleche-tri" aria-hidden="true"></span></button></th>
+  <th data-col="charge" style="width:150px" scope="col"><button type="button" class="tri" data-trier="charge">En charge<span class="fleche-tri" aria-hidden="true"></span></button></th>
+  <th data-col="type" style="width:84px" scope="col"><button type="button" class="tri" data-trier="type">Type<span class="fleche-tri" aria-hidden="true"></span></button></th>
+  <th data-col="concerne" style="width:150px" scope="col"><button type="button" class="tri" data-trier="concerne">Concerne<span class="fleche-tri" aria-hidden="true"></span></button></th>
+  <th data-col="pieces" style="width:76px" scope="col"><button type="button" class="tri" data-trier="pieces" title="Pièces manquantes">Pièces<span class="fleche-tri" aria-hidden="true"></span></button></th>
+  <th data-col="dernier" style="width:144px" scope="col"><button type="button" class="tri" data-trier="dernier">Dernier mouvement<span class="fleche-tri" aria-hidden="true"></span></button></th>
+  <th data-col="plus" style="width:38px" scope="col"><button type="button" class="plus-col" aria-expanded="false" aria-controls="colonnes" aria-label="Choisir les colonnes">{{ tk_ico('plus') }}<b class="masquees" hidden>0</b></button>
+    <div class="pop pop-colonnes" id="colonnes" hidden><p class="pop-titre">Colonnes</p><p class="discret">Ce choix s'efface quand vous fermez CoproScope.</p><div class="cols">
+      {% for cle, titre in [('attend','Qui doit agir'),('depuis','Attend depuis'),('date','Prochaine date'),('charge','En charge'),('type','Type'),('concerne','Concerne'),('pieces','Pièces'),('dernier','Dernier mouvement')] %}<label><input type="checkbox" value="{{ cle }}" {{ 'checked' if cle in ('attend','depuis','date') }}> {{ titre }}</label>{% endfor %}</div></div></th>
+</tr></thead>
+<tbody>
+{% for l in p.lignes %}
+{% set fiche = token_href('/tickets?fiche=' ~ l.ticket_id) %}
+<tr class="tk-ligne{{ '' if l.ouvert else ' close' }}" data-num="{{ l.numero }}" data-cherche="{{ l.numero }} {{ l.objet }}"
+  data-t-num="{{ l.numero }}" data-t-objet="{{ l.objet|lower }}" data-t-attend="{{ loop.index0 }}" data-t-depuis="{{ l.principale.depuis_le if l.principale else '9999' }}"
+  data-t-urgence="{{ loop.index0 }}" data-t-date="{{ l.prochaine_date.date if l.prochaine_date else '9999' }}" data-t-charge="{{ l.en_charge }}"
+  data-t-type="{{ l.type_libelle }}" data-t-concerne="{{ l.concerne }}" data-t-pieces="{{ '%03d'|format(l.pieces_attendues) }}" data-t-dernier="{{ l.dernier_date }}">
+  <td data-col="fl"><button type="button" class="fleche" aria-expanded="false" aria-controls="d-{{ l.numero }}" aria-label="Déplier {{ l.numero }}">{{ tk_ico('chevron') }}</button></td>
+  <td data-col="num"><a class="num" href="{{ fiche }}">{{ l.numero }}</a></td>
+  <td data-col="objet"><a class="objet" href="{{ fiche }}" title="{{ l.objet }}">{{ l.objet }}</a></td>
+  <td data-col="attend">{% if not l.ouvert %}<span class="discret">clos</span>
+    {% elif l.principale %}<span class="qui">{{ tk_ico(m.ICONE_QUI[l.qui_cle]) }}{{ l.principale.debiteur }}</span>{% if l.autres %} <span class="plus-n" tabindex="0" title="Doit aussi : {% for a in l.autres %}{{ a.debiteur }} : {{ a.sortes|join(', ') }}{{ ' ; ' if not loop.last }}{% endfor %}">+ <b>{{ l.autres|length }}</b> autre{{ 's' if l.autres|length > 1 }}</span>{% endif %} · <span title="{{ l.principale.debiteur }} doit : {{ l.principale.sortes|join(', ') }}">{{ l.principale.sortes|join(', ') }}</span>
+    {% else %}<span class="qui">{{ tk_ico('personne') }}{{ l.qui_libelle }}</span>{% endif %}</td>
+  <td data-col="depuis">{% if l.principale and l.principale.jours is not none %}<span title="Attend depuis le {{ l.principale.depuis_le|jjmmaaaa }}">{{ m.jours(l.principale.jours) }} <span class="discret">(<time datetime="{{ l.principale.depuis_le }}">{{ l.principale.depuis_le|jjmm }}</time>)</span></span>{% else %}<span class="discret">—</span>{% endif %}</td>
+  <td data-col="urgence">{% if l.urgence %}{{ m.pastille_urgence(l.urgence) }}{% else %}<span class="discret">—</span>{% endif %}</td>
+  <td data-col="date">{% if l.prochaine_date %}{{ m.la_date(l.prochaine_date) }}{% else %}<span class="discret">aucune</span>{% endif %}</td>
+  <td data-col="charge"{% if l.en_charge %} title="{{ l.en_charge }}"{% endif %}>{% if l.en_charge %}{{ l.en_charge }}{% else %}<span class="discret">aucun membre</span>{% endif %}</td>
+  <td data-col="type">{{ l.type_libelle }}</td>
+  <td data-col="concerne">{{ l.concerne or '—' }}</td>
+  <td data-col="pieces"><a class="nb" href="{{ token_href('/tickets?fiche=' ~ l.ticket_id ~ '&onglet=pieces') }}">{{ l.pieces_attendues }}</a></td>
+  <td data-col="dernier">{% if l.dernier_date %}<time datetime="{{ l.dernier_date }}">{{ l.dernier_date|jjmm }}</time>{% if l.dernier_genre %} · {{ l.dernier_genre }}{% endif %}{% else %}—{% endif %}</td>
+  <td data-col="plus"></td>
+</tr>
+<tr class="deplie" id="d-{{ l.numero }}" hidden><td colspan="13"><div class="dl">
+  <div class="dl-etat"><span class="dl-titre">État</span>
+    {% if not l.ouvert %}<p><b>Clos</b>{% if l.clos_le %} le {{ l.clos_le|jjmmaaaa }}{% endif %}{% if l.motif %} · {{ l.motif|motif_dit }}{% endif %}</p>
+    {% elif l.principale %}<p><b>{{ l.principale.debiteur }}</b> doit : {{ l.principale.sortes|join(', ') }}{% if l.principale.jours is not none %} · depuis {{ m.jours(l.principale.jours) }} ({{ l.principale.depuis_le|jjmmaaaa }}){% endif %} · <span title="{% for d, _ in l.principale.relances %}{{ d|jjmmaaaa }}{{ ', ' if not loop.last }}{% else %}Relances : aucune{% endfor %}">{{ t.relance_dite(l.principale.relances|length) }}</span></p>
+      {% for a in l.autres %}<p>Doit aussi : {{ a.debiteur }}, {{ a.sortes|join(', ') }}{% if a.depuis_le %}, depuis le {{ a.depuis_le|jjmmaaaa }}{% endif %}</p>{% endfor %}
+    {% else %}<p><b>{{ t.decider_suite }}</b> : personne n'est attendu sur ce ticket.</p>{% if l.propose_de_clore %}<p class="outil">{{ tk_ico('outil') }}CoproScope propose de clore ce ticket.{% if l.taches_ouvertes %} {{ t.taches_restantes(l.taches_ouvertes) }}.{% endif %}</p>{% endif %}{% endif %}</div>
+  <div class="dl-hist"><span class="dl-titre">Dernières lignes</span><ul>{% for h in l.historique %}<li>{{ h.date|jjmm }} · {{ h.auteur or 'un membre' }} · {{ h.resume }}</li>{% else %}<li class="discret">Aucune ligne.</li>{% endfor %}</ul></div>
+  <div class="dl-dates"><span class="dl-titre">Prochaines dates</span><ul>{% for d in l.dates[:2] %}<li>{{ m.la_date(d) }}{% if d.sur_quoi %} · sur : {{ d.sur_quoi }}{% endif %}</li>{% else %}<li class="discret">Aucune date à venir.</li>{% endfor %}</ul>
+    <a class="tout-hist" href="{{ fiche }}">Tout l'historique {{ tk_ico('chevron') }}</a></div>
+</div></td></tr>
+{% endfor %}
+</tbody></table></div>
+{% endif %}
+{% endif %}
+</div>
+<div class="tk" id="tk-fenetres">{{ fen.fenetre(fenetres['creer'], token_href('/tickets/geste'), '/tickets', ouverte|default(''), refus|default(''), saisie|default({})) }}
+{{ pan.fenetre(panier, token_href('/tickets/geste'), '/tickets', ouverte|default(''), refus|default(''), saisie|default({}), token_href(panier.adresse_pieces_manquantes) if panier else '') }}</div>
+<script src="/static/tickets.js?v=20261225-colonnes"></script>
+<script src="/static/tickets_fenetres.js?v=20261121-ecrans-v7"></script>
+<script src="/static/tickets_panier.js?v=20261218-tic9-panier-2"></script>
+{% endblock %}

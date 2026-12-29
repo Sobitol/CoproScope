@@ -1,0 +1,36 @@
+.cs-comptes-tabs a,
+.cs-reprise-tabs a {
+  border-color: #667085;
+}
+
+.cs-comptes-tabs a:hover,
+.cs-reprise-tabs a:hover {
+  border-color: var(--accent-blue);
+  background: #eef4ff;
+  color: var(--accent-blue);
+}
+
+.cs-comptes-tabs a.active,
+.cs-reprise-tabs a.is-active,
+.cs-comptes-tabs a[aria-current]:not([aria-current="false"]),
+.cs-reprise-tabs a[aria-current]:not([aria-current="false"]) {
+  border-color: var(--accent-blue);
+  background: var(--accent-blue);
+  color: #ffffff;
+}
+
+.cs-comptes-tabs a.active span,
+.cs-reprise-tabs a.is-active span,
+.cs-comptes-tabs a[aria-current]:not([aria-current="false"]) span,
+.cs-reprise-tabs a[aria-current]:not([aria-current="false"]) span {
+  background: #ffffff;
+  color: var(--accent-blue);
+}
+
+.cs-reprise-tone-danger,
+.cs-reprise-tone-warn,
+.cs-reprise-tone-ok,
+.cs-reprise-tone-info {
+  border-left-color: var(--ton-filet);
+  background: var(--ton-fond);
+}

@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+
+{% set view = fichier %}
+{% macro token_href(href) -%}
+  {%- set raw_href = href|default('#') -%}
+  {%- if ui_token_param and raw_href != '#' -%}
+    {{- raw_href -}}{{- '&' if '?' in raw_href else '?' -}}{{- ui_token_param -}}
+  {%- else -%}
+    {{- raw_href -}}
+  {%- endif -%}
+{%- endmacro %}
+{% macro aide(a) -%}
+<dl class="fcp-aide">
+  <dt>Commande</dt><dd><code>{{ a.commande }}</code></dd>
+  <dt>Essai</dt><dd>{{ a.essai }}</dd>
+  <dt>Format</dt><dd>{{ a.format }}</dd>
+  <dt>Auteur</dt><dd>La personne qui fait l'import, par sa fonction : {{ a.roles }}.</dd>
+</dl>
+{%- endmacro %}
+{% macro actions(liste) -%}
+{% if liste %}<ul class="fcp-actions">{% for a in liste %}<li>{% if a.href %}<a href="{{ token_href(a.href) }}">{{ a.libelle }}</a>{% else %}{{ a.libelle }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+{%- endmacro %}
+{% macro contact(k) -%}
+{% if k.courriel %}<span class="fcp-courriel">{{ k.courriel }}</span>{% elif k.egalite %}<span class="fcp-manque">{{ k.courriels }} courriels à départager</span>{% else %}<span class="fcp-manque">aucun courriel</span>{% endif %}
+{% if k.telephone %}<br><span class="fcp-telephone">{{ k.telephone }}</span>{% endif %}
+{%- endmacro %}
+{% macro pastilles(compte) -%}
+
+<div class="fcp-pastilles">
+{% for x in compte.pastilles.lots %}
+  <span class="fcp-pastille-groupe">
+    <button type="button" class="fcp-pastille" popovertarget="fcp-pop-{{ compte.id }}-{{ x.id }}" title="{{ x.situation }}">{{ x.nature }} {{ x.id }}</button>
+    <div id="fcp-pop-{{ compte.id }}-{{ x.id }}" class="fcp-volet" popover>
+      <p class="fcp-volet__total"><strong>{{ compte.pastilles.nombre }}{% if compte.pastilles.total %}, {{ compte.pastilles.total }} tantièmes{% endif %}</strong>{% if compte.pastilles.cle %} <small>{{ compte.pastilles.cle }}</small>{% endif %}</p>
+      {% if not compte.pastilles.cle %}<p class="fcp-manque">Aucune clé n'est choisie : les tantièmes ne s'affichent pas.</p>
+      {% elif not compte.pastilles.total and compte.pastilles.sans_valeur %}<p class="fcp-manque">Total non établi : pas de valeur pour {{ 'le lot' if compte.pastilles.sans_valeur|length == 1 else 'les lots' }} {{ compte.pastilles.sans_valeur|join(', ') }}.</p>{% endif %}
+      <div class="fcp-volet__lots">
+      {% for y in compte.pastilles.lots %}
+        <p{% if y.id == x.id %} class="est-choisie"{% endif %}>{{ y.nature }} {{ y.id }}{% if y.situation %} <small>({{ y.situation }})</small>{% endif %} : {% if y.absent %}<span class="fcp-manque">pas de valeur</span>{% else %}<span class="fcp-nombre">{{ y.tantiemes }}</span>{% endif %}</p>
+      {% endfor %}
+      </div>
+      <p><a href="{{ token_href(x.href) }}">Ouvrir la fiche du lot {{ x.id }}</a></p>
+    </div>
+  </span>
+{% endfor %}
+</div>
+{%- endmacro %}
+{% macro tete(code, libelle) -%}
+
+<a class="fcp-tri{% if view.etat_page.tri == code %} est-actif{% endif %}" href="{{ token_href(view.tri_hrefs[code]) }}">{{ libelle }}{% if view.etat_page.tri == code %} <span aria-hidden="true">▲</span>{% endif %}</a>
+{%- endmacro %}
+{% macro filtre(nom, libelle, actif) -%}
+
+<details class="fcp-filtre{% if actif %} est-pose{% endif %}">
+  <summary aria-label="Filtrer la colonne {{ libelle }}{% if actif %} (un filtre est posé){% endif %}"><span aria-hidden="true">▽</span></summary>
+  <div class="fcp-filtre__choix">
+    <p class="fcp-filtre__titre">Filtrer : {{ libelle }}</p>
+    {% for o in view.options[nom] %}<a href="{{ token_href(o.href) }}"{% if o.actif %} aria-current="true" class="est-pose"{% endif %}>{% if o.actif %}✓ {% endif %}{{ o.libelle }}</a>{% endfor %}
+  </div>
+</details>
+{%- endmacro %}
+{% block topbar_title %}{{ view.title }}{% endblock %}
+{% block content %}
+<section class="fcp{% if view.fiche %} fcp--fiche{% endif %}" aria-labelledby="fcp-titre">
+  <header class="fcp-entete">
+    <h2 id="fcp-titre">Copropriétaires</h2>
+    <p class="lead">Qui détient chaque lot, qui vote à l'assemblée, comment joindre chacun, et ce qui manque encore au fichier.</p>
+    {% if view.etat == 'lu' %}
+    {% set e = view.entete %}
+    <p class="fcp-etat">Fichier au {{ view.date }}, état n° {{ view.K }}. Chaque enregistrement inscrit un état, avec sa pièce ; rien ne s'efface.</p>
+    {% if not view.fiche or view.formulaire %}{% include "_coproprietaires_annonces.html" %}{% endif %}
+    <ul class="fcp-compteurs" aria-label="Le fichier en chiffres">
+      <li><strong>{{ e.comptes }}</strong></li>
+      <li><strong>{{ e.lots }}</strong> <small>{{ e.natures }}</small></li>
+      {% if e.nb_actions %}
+      <li><a href="{{ token_href(e.actions_href) }}"><strong>{{ e.actions }}</strong></a> <small>pour {{ e.avec_actions }}</small></li>
+      {% else %}
+      <li><strong>aucune action requise</strong></li>
+      {% endif %}
+    </ul>
+    {% endif %}
+  </header>
+
+  {% if view.etat == 'sans_instance' %}
+  <div class="fcp-vide" role="status">
+    <h3>{{ view.titre_etat }}</h3>
+    <p>Le fichier des copropriétaires appartient à une copropriété : lancez CoproScope sur le dossier de son instance.</p>
+  </div>
+  {% elif view.etat == 'coffre_absent' %}
+  <div class="fcp-vide" role="status">
+    <h3>{{ view.titre_etat }}</h3>
+    <p>CoproScope n'a donc nulle part où garder le fichier. Déclarez le dossier du coffre local dans la configuration de l'instance (<code>instance.yml</code>), puis importez un fichier.</p>
+    {{ aide(view.aide_import) }}
+  </div>
+  {% elif view.etat == 'registre_absent' %}
+  <div class="fcp-vide" role="status">
+    <h3>{{ view.titre_etat }}</h3>
+    <p>La page se remplit à partir d'un fichier de faits : les lots, les personnes, qui détient quel lot et depuis quand, avec la pièce qui le dit.</p>
+    {{ aide(view.aide_import) }}
+  </div>
+  {% elif view.etat == 'registre_refuse' %}
+  <div class="fcp-vide fcp-vide--alerte" role="alert">
+    <h3>{{ view.titre_etat }}</h3>
+    <p>{{ view.erreur }}</p>
+    <p>CoproScope n'y a rien lu ni écrit.</p>
+  </div>
+  {% elif view.etat == 'registre_illisible' %}
+  <div class="fcp-vide fcp-vide--alerte" role="alert">
+    <h3>{{ view.titre_etat }}</h3>
+    <p>Le moteur de la base a répondu : <code>{{ view.erreur }}</code>. CoproScope n'y a rien écrit. Gardez le fichier tel quel et signalez l'erreur.</p>
+  </div>
+  {% elif view.etat == 'registre_vide' %}
+  <div class="fcp-vide" role="status">
+    <h3>{{ view.titre_etat }} au {{ view.date }}</h3>
+    <p>Un import y écrit les lots, les personnes et qui détient quoi. Tant qu'il n'y a pas de lot, il n'y a rien à compter.</p>
+    {{ aide(view.aide_import) }}
+  </div>
+  {% else %}
+  {% set p = view.etat_page %}
+  <div class="fcp-bandeau">
+    <a class="fcp-bouton" href="{{ token_href(view.export_href) }}" download>Exporter cette liste <small>(tableur CSV)</small></a>
+    <details class="fcp-lexique">
+      <summary>Comprendre les termes de cette page</summary>
+      <dl>
+        <dt>Action requise</dt><dd>Ce qui manque au fichier pour qu'il soit juste et utilisable : un représentant à désigner, une notification à réclamer au syndic, un courriel à demander. Chacune vient d'un contrôle du fichier, jamais d'une supposition.</dd>
+        <dt>Qui vote</dt><dd>La personne que le fichier désigne pour représenter le lot à l'assemblée. Quand le fichier ne permet pas de le dire, une action requise le signale.</dd>
+        <dt>Mandataire commun</dt><dd>La personne que plusieurs titulaires d'un même lot désignent pour les représenter ensemble à l'assemblée.</dd>
+        <dt>Quote-part</dt><dd>La part d'un lot que détient chacun, en fraction : 1/3 veut dire un tiers du lot.</dd>
+        <dt>Tantièmes</dt><dd>La part du lot dans une clé de répartition, rapportée à la base de la clé (par exemple 250 sur 10 000).</dd>
+        <dt>Accord exprès</dt><dd>L'accord de la personne pour recevoir ses convocations par courriel.</dd>
+      </dl>
+    </details>
+  </div>
+
+  {% set c = view.controles %}
+  {% if c.ecarts_de_parts or c.lots_sans_detenteur or c.ecarts_de_cles %}
+  <div class="fcp-controles" role="status">
+    <h3>Contrôle du fichier</h3>
+    <ul>
+      {% for x in c.ecarts_de_parts %}<li>{{ x }}</li>{% endfor %}
+      {% if c.lots_sans_detenteur %}<li>{{ c.lots_sans_detenteur|length }} lot{{ 's' if c.lots_sans_detenteur|length > 1 }} sans titulaire connu à cette date : {{ c.lots_sans_detenteur|join(', ') }}</li>{% endif %}
+      {% for x in c.ecarts_de_cles %}<li>{{ x }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <div class="fcp-outils">
+    <div class="fcp-recherche" role="search" aria-label="Chercher dans cette liste">
+      <label for="fcp-recherche">Chercher dans la liste</label>
+      <input id="fcp-recherche" type="search" autocomplete="off" placeholder="nom, lot, courriel, téléphone" aria-describedby="fcp-recherche-aide">
+      <small id="fcp-recherche-aide">La recherche se fait dans cette page, sans rien transmettre.</small>
+      <p class="fcp-recherche__resultat" aria-live="polite" data-fcp-resultat></p>
+    </div>
+    {% if p.anciens %}
+    <p class="fcp-note">Les filtres portent sur les copropriétaires actuels ; la liste des anciens se cherche par le champ ci-dessus.</p>
+    {% else %}
+    <div class="fcp-filtres" aria-label="Filtrer la liste">
+
+      {% for nom, libelle in (('forme', 'Propriétaire'), ('nature', 'Lots'), ('suivi', 'Suivi')) %}
+      {% if view.options[nom] %}
+      <div class="fcp-chips" data-filtre="{{ nom }}" role="group" aria-label="{{ libelle }}">
+        <span class="fcp-chips__titre">{{ libelle }}</span>
+        {% for o in view.options[nom] %}<a class="fcp-chip{% if o.actif %} est-pose{% endif %}" data-code="{{ o.code }}" href="{{ token_href(o.href) }}"{% if o.actif %} aria-current="true"{% endif %}>{{ o.libelle }}</a>{% endfor %}
+      </div>
+      {% endif %}
+      {% endfor %}
+      <form class="fcp-cle" method="get" action="/coproprietaires" aria-label="Choisir la clé des tantièmes">
+        {% if ui_token_param %}<input type="hidden" name="token" value="{{ ui_token_param|replace('token=', '') }}">{% endif %}
+        {% for nom in ('vue', 'forme', 'nature', 'suivi', 'tri') if p[nom] and p[nom] != ('lots' if nom == 'tri' else 'comptes' if nom == 'vue' else '') %}<input type="hidden" name="{{ nom }}" value="{{ p[nom] }}">{% endfor %}
+        <label>Tantièmes de la clé
+          <select name="cle">{% if not view.cle %}<option value="">à choisir</option>{% endif %}{% for k in view.cles %}<option value="{{ k.cle }}"{% if k.choisie %} selected{% endif %}>{{ k.libelle }}{% if k.generale %} (tous les lots){% endif %}</option>{% endfor %}</select>
+        </label>
+        <button type="submit" class="fcp-bouton">Appliquer</button>
+        {% if view.filtre_actif %}<a class="fcp-retirer" href="{{ token_href(view.sans_filtre_href) }}">Retirer les filtres</a>{% endif %}
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  <nav class="fcp-vues" aria-label="Vues de la liste">
+    {% for t in view.vues %}
+    <a class="fcp-vue{% if t.actif %} est-active{% endif %}" href="{{ token_href(t.href) }}"{% if t.actif %} aria-current="page"{% endif %}>{{ t.libelle }} <span class="fcp-vue__nombre">{{ t.nombre }}</span></a>
+    {% endfor %}
+    {% if view.entete.anciens %}
+    <a class="fcp-vue fcp-vue--anciens{% if p.anciens %} est-active{% endif %}" href="{{ token_href(view.anciens_href) }}"{% if p.anciens %} aria-current="page"{% endif %}>Anciens copropriétaires <span class="fcp-vue__nombre">{{ view.entete.anciens }}</span></a>
+    {% endif %}
+  </nav>
+
+  {% if view.fiche_inconnue %}
+  <p class="fcp-alerte" role="status">Cette fiche n'existe pas dans le fichier à cette date.</p>
+  {% endif %}
+  {% if not view.cle and not p.anciens %}
+  <p class="fcp-note">{% if view.cles|selectattr('generale')|list %}Plusieurs clés couvrent tous les lots{% else %}Aucune clé ne couvre tous les lots{% endif %} : choisissez dans « Tantièmes de la clé » celle que la liste affiche.</p>
+  {% endif %}
+
+  {% set n = view.lignes|length %}
+  <div class="fcp-corps">
+
+    {% if view.fiche %}{% include "_coproprietaires_fiche.html" %}{% endif %}
+    <div class="fcp-liste">
+      {% if p.anciens %}
+      <table class="fcp-table" data-fcp-liste>
+        <caption class="table-caption">Anciens copropriétaires : {{ n }}</caption>
+        <thead><tr><th scope="col">Ancien copropriétaire</th><th scope="col">Lots détenus</th><th scope="col">Sorti le</th></tr></thead>
+        <tbody>
+          {% for l in view.lignes %}
+          <tr{% if l.choisi %} class="est-choisie"{% endif %}>
+            <td data-label="Ancien copropriétaire"><a href="{{ token_href(l.href) }}"{% if l.choisi %} aria-current="true"{% endif %}>{{ l.libelle }}</a></td>
+            <td data-label="Lots détenus">{{ l.lots }}</td>
+            <td data-label="Sorti le">{{ l.sortie }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% elif p.vue == 'lots' %}
+      <table class="fcp-table" data-fcp-liste>
+        <caption class="table-caption">Par lot : {{ n }} sur {{ view.total }}</caption>
+        <thead><tr>
+          <th scope="col" data-col="lot">Lot</th>
+          <th scope="col" data-col="proprietaire">Copropriétaire</th>
+          <th scope="col" data-col="tantiemes" class="fcp-col-sec">Tantièmes{% if view.cle %} <small>{{ view.cle_libelle }}</small>{% endif %}</th>
+          <th scope="col" data-col="vote" class="fcp-col-sec">Qui vote</th>
+          <th scope="col" data-col="actions">Actions requises</th>
+        </tr></thead>
+        <tbody>
+          {% for l in view.lignes %}
+          <tr{% if l.choisi %} class="est-choisie"{% endif %}>
+            <td data-col="lot" data-label="Lot"><a href="{{ token_href(l.href) }}"{% if l.choisi %} aria-current="true"{% endif %}>{{ l.nature }} {{ l.id }}</a>{% if l.situation %}<br><small>{{ l.situation }}</small>{% endif %}</td>
+            <td data-col="proprietaire" data-label="Copropriétaire">{% if l.compte %}<a href="{{ token_href(l.compte.href) }}">{{ l.compte.libelle }}</a>{% else %}<span class="fcp-manque">aucun titulaire connu</span>{% endif %}</td>
+            <td data-col="tantiemes" data-label="Tantièmes" class="fcp-col-sec fcp-nombre">{{ l.tantiemes }}</td>
+            <td data-col="vote" data-label="Qui vote" class="fcp-col-sec">{{ l.vote }}{% if l.titre %} <small>({{ l.titre }})</small>{% endif %}</td>
+            <td data-col="actions" data-label="Actions requises">{% if l.compte %}{{ actions(l.compte.actions) }}{% endif %}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5">Aucun lot ne correspond à ces filtres.</td></tr>
+          {% endfor %}
+        </tbody>
+        {% for k in view.cles if k.choisie %}
+        <tfoot><tr><td colspan="5" class="fcp-total">Clé {{ k.libelle }} : les {{ view.total }} lots du fichier totalisent {{ k.somme }} tantièmes{% if k.base %}, pour une base déclarée de {{ k.base }}{% endif %}{% if k.sans_valeur %} ; {{ k.sans_valeur }} lot{{ 's' if k.sans_valeur > 1 }} sans valeur pour cette clé{% endif %}.</td></tr></tfoot>
+        {% endfor %}
+      </table>
+      {% else %}
+      <table class="fcp-table" data-fcp-liste>
+        <caption class="table-caption">Par copropriétaire : {{ n }} sur {{ view.total }}</caption>
+        <thead><tr>
+          <th scope="col" data-col="nom"{% if p.tri == 'nom' %} aria-sort="ascending"{% endif %}>{{ tete('nom', 'Copropriétaire') }} {{ filtre('forme', 'type de propriétaire', p.forme) }}</th>
+          <th scope="col" data-col="lots"{% if p.tri == 'lots' %} aria-sort="ascending"{% endif %}>{{ tete('lots', 'Lots') }} {{ filtre('nature', 'nature des lots', p.nature) }}</th>
+          <th scope="col" data-col="tantiemes" class="fcp-col-sec"{% if p.tri == 'tantiemes' %} aria-sort="descending"{% endif %}>{{ tete('tantiemes', 'Tantièmes') }}{% if view.cle %} <small>{{ view.cle_libelle }}</small>{% endif %}</th>
+          {% for k in view.cles if not k.choisie %}<th scope="col" data-col="cle-{{ k.cle }}" class="fcp-col-sec" hidden>Tantièmes <small>{{ k.libelle }}</small></th>{% endfor %}
+          <th scope="col" data-col="contact" class="fcp-col-sec">Contact</th>
+          <th scope="col" data-col="actions"{% if p.tri == 'actions' %} aria-sort="descending"{% endif %}>{{ tete('actions', 'Actions requises') }} {{ filtre('suivi', 'suivi', p.suivi) }}</th>
+        </tr></thead>
+        <tbody>
+          {% for l in view.lignes %}
+          <tr{% if l.choisi %} class="est-choisie"{% endif %}>
+            <td data-col="nom" data-label="Copropriétaire"><a href="{{ token_href(l.href) }}"{% if l.choisi %} aria-current="true"{% endif %}>{{ l.libelle }}</a><br><small>{{ l.forme }}</small>
+              {%- for x in l.votes if x.libelle and x.libelle != 'le titulaire' %}<br><small>vote : {{ x.libelle }}{% if x.titre %} ({{ x.titre }}){% endif %}</small>{% endfor %}</td>
+            <td data-col="lots" data-label="Lots">{{ pastilles(l) }}</td>
+            <td data-col="tantiemes" data-label="Tantièmes" class="fcp-col-sec fcp-nombre">{{ l.tantiemes }}</td>
+            {% for x in l.par_cle %}<td data-col="cle-{{ x.cle }}" data-label="Tantièmes {{ x.libelle }}" class="fcp-col-sec fcp-nombre" hidden>{% if x.valeur %}{{ x.valeur }}{% else %}<span class="fcp-manque">—</span>{% endif %}</td>{% endfor %}
+            <td data-col="contact" data-label="Contact" class="fcp-col-sec">{{ contact(l.contact) }}</td>
+            <td data-col="actions" data-label="Actions requises">{{ actions(l.actions) }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="{{ 5 + view.cles|length - 1 }}">Aucun copropriétaire ne correspond à ces filtres.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+<script src="/static/coproprietaires_mise_en_page.js?v=20261127-a" defer></script>
+<script src="/static/coproprietaires.js?v=20261029-e3b" defer></script>
+{% if view.formulaire %}<script src="/static/coproprietaires_saisie.js?v=20261029-e3" defer></script>{% endif %}{% endblock %}

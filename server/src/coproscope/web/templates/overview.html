@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% import "_accueil_macros.html" as a with context %}
+{% block topbar_title %}Tableau de bord{% endblock %}
+{% block content %}
+<div class="cs-accueil" data-cs-interface="avancee">
+  <div class="cs-acc-haut">
+    <h2 class="cs-acc-rang" id="a-traiter">À traiter</h2>
+    {{ a.bascule_interface('avancee') }}
+  </div>
+  <div class="cs-acc-tuiles" aria-labelledby="a-traiter">
+    {% for t in accueil.tuiles %}{{ a.tuile(t) }}{% endfor %}
+  </div>
+  <div class="cs-acc-outils">
+    <p id="cs-acc-aide">Attrapez un espace par sa poignée ⠿ pour le déplacer. Au clavier : touche Tab jusqu'à la poignée, puis les flèches.</p>
+    <form method="post" action="{{ a.lien('/accueil/disposition/retablir') }}"><button type="submit" class="cs-acc-retablir" title="Remettre les espaces dans l'ordre d'origine">Rétablir la disposition</button></form>
+    {{ a.avis(accueil) }}
+    <span class="cs-acc-statut" role="status" aria-live="polite" data-cs-acc-statut></span>
+  </div>
+  <div class="cs-acc-grille" data-cs-disposition="{{ a.lien('/accueil/disposition') }}">
+    {% for e in accueil.espaces %}{{ a.espace(e, poignee=true) }}{% endfor %}
+  </div>
+</div>
+<script src="{{ url_for('static', path='accueil_disposition.js') }}?v=20261120-accueil-a" defer></script>
+{% endblock %}

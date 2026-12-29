@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CoproScope - {{ model.instance.name|default('CoproScope') if model.instance is defined else 'CoproScope' }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='styles.css') }}?v=20261225-gouvernance">
+
+  <style>
+.cs-en-pause{opacity:.5;cursor:not-allowed}.cs-sidebar .nav a.cs-en-pause:not(.active):hover{color:inherit;background:transparent;border-color:transparent}.cs-page-en-pause p{max-width:60ch}
+</style>
+</head>
+<body class="cs-shell">
+  {% set ux = model.ux if model.ux is defined else {} %}
+  {% set shell = ux.shell if ux.shell is defined else {} %}
+  {% set instance = model.instance if model.instance is defined else {} %}
+  {% macro token_href(href) -%}
+    {%- set raw_href = href|default('#') -%}
+    {%- if ui_token_param and raw_href != '#' -%}
+      {{- raw_href -}}{{- '&' if '?' in raw_href else '?' -}}{{- ui_token_param -}}
+    {%- else -%}
+      {{- raw_href -}}
+    {%- endif -%}
+  {%- endmacro %}
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+
+  <div class="cs-app-shell">
+    <aside class="cs-sidebar" aria-label="Navigation CoproScope">
+      <div class="cs-sidebar-brand">
+        <span class="cs-brand-mark" aria-hidden="true">CS</span>
+        <strong>Cockpit Conseil Syndical</strong>
+        <button type="button" class="cs-volet-bascule" aria-expanded="true" aria-controls="cs-menu-principal" aria-label="Replier le menu" title="Replier le menu"><span aria-hidden="true">&laquo;</span></button>
+      </div>
+
+      <p id="navigation-aide" class="sr-only">
+        Navigation principale : tableau de bord, pièces manquantes, travaux suivis, demandes au syndic, contrôle - comptes et gouvernance -, fichier des copropriétaires, documents, incidents, contrats et chantiers.
+      </p>
+      <nav id="cs-menu-principal" class="nav cs-sidebar-nav" aria-label="Navigation principale" aria-describedby="navigation-aide">
+        <div class="cs-nav-section">
+          <span class="cs-nav-heading">Activités</span>
+          <a class="{{ 'active' if page == 'overview' else '' }}" href="{{ token_href('/') }}" aria-label="Tableau de bord, accueil des priorités"{% if page == 'overview' %} aria-current="page"{% endif %}>
+            <span class="cs-nav-icon" aria-hidden="true">01</span>
+            <span>Tableau de bord</span>
+          </a>
+          <a class="{{ 'active' if page in ('tickets', 'ticket') else '' }}" href="{{ token_href('/tickets') }}" aria-label="Tickets : les sujets que suit le conseil, et qui doit agir"{% if page in ('tickets', 'ticket') %} aria-current="page"{% endif %}>
+            <span class="cs-nav-icon" aria-hidden="true">TK</span>
+            <span>Tickets</span>
+          </a>
+          <a class="{{ 'active' if page == 'pieces' else '' }}" href="{{ token_href('/pieces?proof=missing') }}" aria-label="Pièces manquantes : relier pièce, point, action et preuve"{% if page == 'pieces' %} aria-current="page"{% endif %}>
+            <span class="cs-nav-icon" aria-hidden="true">03</span>
+            <span>Pièces manquantes</span>
+          </a>
+          <a class="{{ 'active' if page == 'travaux' else '' }}" href="{{ token_href('/travaux') }}" aria-label="Travaux suivis, preuves manquantes et partage"{% if page == 'travaux' %} aria-current="page"{% endif %}>
+            <span class="cs-nav-icon" aria-hidden="true">04</span>
+            <span>Travaux suivis</span>
+          </a>
+
+          <div class="cs-nav-groupe">
+            <a class="{{ 'active' if page in ('accounting', 'controle_gouvernance') else '' }}" href="{{ token_href('/comptes') }}" aria-label="Contrôle : comptes et gouvernance"{% if page in ('accounting', 'controle_gouvernance') %} aria-current="true"{% endif %}>
+              <span class="cs-nav-icon" aria-hidden="true">06</span>
+              <span>Contrôle</span>
+            </a>
+            <div class="cs-nav-sous">
+              <a class="{{ 'active' if page == 'accounting' else '' }}" href="{{ token_href('/comptes') }}" aria-label="Comptes de l'exercice"{% if page == 'accounting' %} aria-current="page"{% endif %}>
+                <span>Comptes</span>
+              </a>
+              <a class="{{ 'active' if page == 'controle_gouvernance' else '' }}" href="{{ token_href('/controle-gouvernance') }}" aria-label="Contrôle de gouvernance, du mandat vers l'exécution"{% if page == 'controle_gouvernance' %} aria-current="page"{% endif %}>
+                <span>Gouvernance</span>
+              </a>
+            </div>
+          </div>
+          <a class="{{ 'active' if page == 'coproprietaires' else '' }}" href="{{ token_href('/coproprietaires') }}" aria-label="Copropriétaires : qui détient chaque lot, qui vote, comment joindre chacun"{% if page == 'coproprietaires' %} aria-current="page"{% endif %}>
+            <span class="cs-nav-icon" aria-hidden="true">CP</span>
+            <span>Copropriétaires</span>
+          </a>
+        </div>
+
+        <div class="cs-nav-section">
+
+          <a class="{{ 'active' if page == 'documents' else '' }}" href="{{ token_href('/documents') }}" aria-label="Documents, pièces et preuves"{% if page == 'documents' %} aria-current="page"{% endif %}>
+            <span class="cs-nav-icon" aria-hidden="true">08</span>
+            <span>Documents</span>
+          </a>
+        </div>
+      </nav>
+
+      <div class="cs-share-card" aria-label="Contexte local">
+        <span>Mode de partage</span>
+        <strong>{{ shell.sharing_mode_label|default('Privé local') }}</strong>
+        <small>{{ shell.sharing_mode_status|default('Aucune synchronisation externe lancée') }}</small>
+      </div>
+    </aside>
+
+    <div class="cs-workspace">
+
+      <header class="topbar cs-topbar"{% if commit_servi is defined and commit_servi.connu %} data-cs-commit="{{ commit_servi.long }}"{% if commit_servi.sale %} data-cs-arbre-modifie{% endif %}{% endif %}>
+
+        <div class="cs-topbar-title">
+          <h1><span class="cs-topbar-page">{% block topbar_title %}{{ shell.page_title|default('CoproScope') }}{% endblock %}</span>
+
+          <span class="cs-topbar-identity" role="group" aria-label="Copropriété et exercice de la page"><span class="cs-topbar-sep" aria-hidden="true">·</span>
+            {%- if instance_switcher_href is defined and instance_switcher_href %}
+            <a class="cs-titre-copro" href="{{ instance_switcher_href }}" title="Choisir une autre copropriété"><span data-cs-identite="copropriete">{{ instance.name|default('Coffre local', true) }}</span></a>
+            {%- else %}
+            <button id="cs-instance-switcher-button" class="cs-titre-copro" type="button" title="Choisir une autre copropriété" aria-describedby="cs-instance-switcher-status"><span data-cs-identite="copropriete">{{ instance.name|default('Coffre local', true) }}</span></button>
+            {%- endif %}
+            <span class="cs-topbar-sep" aria-hidden="true">·</span>
+            <span data-cs-identite="exercice">Exercice {{ exercice_page|default(instance.year|default('2025'), true) }}</span>{% if exercices_choix is defined and exercices_choix %}<span class="cs-exercice-menu" tabindex="0" aria-haspopup="true" title="Choisir l'exercice"> <span aria-hidden="true">⌄</span><span class="cs-exercice-liste" role="menu">{% for x in exercices_choix %}<a role="menuitem" href="{{ token_href(x.href) }}"{% if x.actif %} aria-current="true"{% endif %}>Exercice {{ x.exercice }}</a>{% endfor %}</span></span>{% endif %}</span></h1>
+          <span id="cs-instance-switcher-status" class="sr-only" aria-live="polite"></span>
+        </div>
+        {% block topbar_search %}
+        <form class="cs-search" action="{{ token_href('/documents') }}" method="get" role="search">
+          {% if ui_token_param %}
+          <input type="hidden" name="token" value="{{ ui_token_param|replace('token=', '') }}">
+          {% endif %}
+          <label class="sr-only" for="cs-global-search">Rechercher</label>
+          <input id="cs-global-search" name="q" type="search" data-recherche-vue="barre" data-recherche-ouvre aria-keyshortcuts="Control+K" placeholder="{{ shell.search_placeholder|default('Rechercher documents, actions...') }}">
+        </form>
+        {% endblock %}
+
+        {% if recette_mode_enabled|default(false) %}
+        <div class="instance-meta" aria-label="Recette">
+          <button id="cs-recette-mode-toggle" class="instance-switch-link" type="button" aria-pressed="false" aria-describedby="cs-recette-mode-status">
+            Mode test
+          </button>
+          <span id="cs-recette-mode-status" class="instance-switch-status" aria-live="polite"></span>
+        </div>
+        {% endif %}
+        {% block topbar_action %}
+
+        <a class="button-link cs-top-action" href="{{ token_href('/tickets?nouveau=1') }}"><span aria-hidden="true">+</span> Nouvelle demande</a>
+        {% endblock %}
+
+        <div class="cs-remarque" data-cs-remarque>
+          <button type="button" class="cs-remarque-bulle" data-cs-remarque-bulle aria-label="Une remarque ?" title="Une remarque ?" aria-expanded="false" aria-controls="cs-remarque-panneau">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.5-4.6A8 8 0 1 1 21 12z"/></svg>
+          </button>
+          <div id="cs-remarque-panneau" class="cs-remarque-panneau" data-cs-remarque-panneau role="dialog" aria-label="Une remarque ?" hidden>
+            <form method="post" action="{{ token_href('/remarques') }}">
+              <input type="hidden" name="page_adresse" value="">
+              <input type="hidden" name="page_titre" value="">
+              <label for="cs-remarque-texte">Remarque</label>
+              <textarea id="cs-remarque-texte" name="texte" rows="4" maxlength="4000" required placeholder="Ce qui gêne, ce qui manque, une idée…"></textarea>
+              <p class="cs-remarque-note">Elle reste sur ce poste. La page en cours et l'heure s'ajoutent d'elles-mêmes.</p>
+              <p class="cs-remarque-etat" role="status" aria-live="polite" data-cs-remarque-etat></p>
+              <div class="cs-remarque-gestes">
+                <button type="submit" class="cs-remarque-garder">Garder</button>
+                <button type="button" data-cs-remarque-annuler>Annuler</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </header>
+
+      <section class="quick-help" aria-label="Aide rapide">
+        <details>
+          <summary>Aide rapide</summary>
+          <ul>
+            <li>Au clavier : utilisez Tab pour parcourir les liens et Entrée pour ouvrir le lien choisi.</li>
+            <li>Mode test : Ctrl+Shift+T ou Alt+Shift+T.</li>
+            <li>Sur écran tactile : touchez une carte ou un bouton, puis revenez au menu pour changer d'écran.</li>
+            <li>Les tableaux se lisent avec leur titre ou leur texte d'introduction ; les statuts ne reposent pas seulement sur la couleur.</li>
+          </ul>
+        </details>
+      </section>
+
+      <main id="contenu" tabindex="-1" class="cs-main" aria-describedby="navigation-aide">
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="cs-footer">
+        Interface locale. Les pièces se lisent dans le lecteur de pièces, sur ce poste seulement. Les secrets, les cartes de correspondance et les dossiers restreints ne sont pas servis par l'application.
+      </footer>
+    </div>
+  </div>
+
+  <aside id="cs-lecteur-hote" class="cs-lecteur-hote" aria-label="Lecteur de pièces" hidden>
+    <div class="cs-lecteur-poignee" data-cs-lecteur-poignee role="separator" aria-orientation="vertical" aria-label="Largeur du lecteur" tabindex="0" title="Tirer pour élargir ou rétrécir"></div>
+    <div data-cs-lecteur-contenu aria-live="polite"></div>
+  </aside>
+
+  <div class="cs-rech-voile" id="cs-rech-voile" hidden></div>
+  <div class="cs-rech" id="cs-rech" role="dialog" aria-modal="true" aria-label="Recherche" hidden>
+    <div class="cs-rech-fil" id="cs-rech-fil" hidden></div>
+    <div class="cs-rech-saisie">
+      <span class="cs-rech-loupe" aria-hidden="true">⌕</span>
+      <span class="cs-rech-pastilles" id="cs-rech-pastilles"></span>
+      <input id="cs-rech-champ" class="cs-rech-champ" type="text" role="combobox" aria-expanded="true" aria-controls="cs-rech-liste" aria-autocomplete="list" aria-label="Rechercher" autocomplete="off" spellcheck="false" data-recherche-vue="barre">
+      <span class="cs-rech-compte" id="cs-rech-compte" role="status"></span>
+    </div>
+    <div class="cs-rech-synthese" id="cs-rech-synthese" role="status" hidden></div>
+    <div class="cs-rech-corps"><div class="cs-rech-liste" id="cs-rech-liste" role="listbox" aria-label="Réponses de la recherche"></div><div class="cs-rech-volet" id="cs-rech-volet" hidden></div></div>
+    <div class="cs-rech-pied" id="cs-rech-pied"></div>
+  </div>
+  <script id="cs-recherche-config" type="application/json">
+{{ {"endpoint": token_href('/recherche'), "jeton": ui_token_param|default('')}|tojson }}
+</script>
+  <script id="cs-recette-config" type="application/json">
+{{ {"recetteModeEnabled": recette_mode_enabled|default(false), "saveUrl": token_href('/recette/annotations'), "pageUrl": token_href('/recette'), "token": ui_token_param|replace('token=', ''), "cookieName": recette_mode_cookie_name|default('coproscope_recette_mode')}|tojson }}
+</script>
+  <script src="/static/volet_rabattable.js?v=20260913-volet"></script>
+  <script src="/static/lecteur.js?v=20261113-lecteur-tiroir-4" defer></script>
+  <script src="/static/recette_mode.js?v=20260907-marque-document-2"></script>
+  <script src="{{ url_for('static', path='instance_switcher.js') }}?v=20260603-instance-switcher"></script>
+  <script src="{{ url_for('static', path='remarque.js') }}?v=20261209-remarque" defer></script>
+  <script src="{{ url_for('static', path='recherche_phrases.js') }}?v=20261219-moteur-m1-b2-r3" defer></script>
+  <script src="{{ url_for('static', path='recherche_api.js') }}?v=20261218-moteur-m1" defer></script>
+  <script src="{{ url_for('static', path='recherche_rendu.js') }}?v=20261219-moteur-m1-b2-r4" defer></script>
+  <script src="{{ url_for('static', path='recherche_barre.js') }}?v=20261219-moteur-m1-b2-r4" defer></script>
+</body>
+</html>

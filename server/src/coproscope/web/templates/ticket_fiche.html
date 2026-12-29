@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% import "_tickets_macros.html" as m %}
+{% import "_tickets_canevas.html" as cv %}
+{% import "_tickets_fenetres.html" as fen %}
+{% import "_tickets_panier.html" as pan %}
+{% import "_tickets_historique.html" as hx %}
+{% set f = fiche %}
+{% macro token_href(href) -%}
+  {%- set raw_href = href|default('#') -%}
+  {%- if ui_token_param and raw_href != '#' -%}
+    {{- raw_href -}}{{- '&' if '?' in raw_href else '?' -}}{{- ui_token_param -}}
+  {%- else -%}
+    {{- raw_href -}}
+  {%- endif -%}
+{%- endmacro %}
+{% macro case(etiquette, cle='') -%}
+  <div class="case-q"{% if cle %} data-case="{{ cle }}"{% endif %}><span class="cq-lab">{{ etiquette }}</span><span class="cq-val">{{ caller() }}</span></div>
+{%- endmacro %}
+{% macro geste(mot, icone='', principal=false, pourquoi='') -%}
+  <button type="button" class="bouton{{ ' principal' if principal }}" disabled title="{{ pourquoi }}">{% if icone %}{{ tk_ico(icone) }}{% endif %}{{ mot }}</button>
+{%- endmacro %}
+{% macro ajout(cle, mot) -%}
+  <button type="button" class="bouton petit cv-ajouter" id="ajouter-{{ cle }}" data-ouvrir-fenetre="{{ cle }}">{{ tk_ico('plus') }}{{ mot }}</button>
+{%- endmacro %}
+{% macro ajout_gele(mot, pourquoi) -%}
+  <button type="button" class="bouton petit cv-ajouter" disabled title="{{ pourquoi }}">{{ tk_ico('plus') }}{{ mot }}</button>
+{%- endmacro %}
+{% macro ouvre(cle, mot, icone='', principal=false) -%}
+  <button type="button" class="bouton{{ ' principal' if principal }}" data-ouvrir-fenetre="{{ cle }}">{% if icone %}{{ tk_ico(icone) }}{% endif %}{{ mot }}</button>
+{%- endmacro %}
+{% macro crayon(cle, quoi) -%}
+  <button type="button" class="crayon" data-ouvrir-fenetre="{{ cle }}" aria-label="Modifier {{ quoi }}">{{ tk_ico('crayon') }}</button>
+{%- endmacro %}
+{% macro tiret() -%}<span class="discret">—</span>{%- endmacro %}
+
+{% macro direct(nom, mot, champs, retour, ticket, action) -%}
+<form class="geste-direct" method="post" action="{{ action }}"><input type="hidden" name="geste" value="{{ nom }}"><input type="hidden" name="retour" value="{{ retour }}"><input type="hidden" name="ticket" value="{{ ticket }}">{% for cle, valeur in champs.items() %}<input type="hidden" name="{{ cle }}" value="{{ valeur }}">{% endfor %}<button type="submit" class="lien">{{ mot }}</button></form>
+{%- endmacro %}
+{% block topbar_title %}Tickets{% endblock %}
+{% block content %}
+{% set l = f.ligne %}
+{% set retour = '/tickets?fiche=' ~ l.ticket_id ~ '&onglet=' ~ f.onglet %}
+{% set bientot = "Ce geste n'est pas encore branché : la fiche se lit, elle n'écrit pas encore." %}
+<div class="tk" id="tk-page">
+<div class="tete-fiche"><a class="revenir" href="{{ token_href('/tickets') }}">{{ tk_ico('retour') }}<span>Revenir à Tickets</span></a>
+  <h2 class="tk-h1">{{ l.numero }} · <span class="valeur" data-champ="objet" data-modifiable="objet">{{ l.objet }}</span>{{ crayon('objet', "l'objet") }}</h2>{% if not f.description %}{% if f.remarque_a_reprendre %}<button type="button" class="lien ajout-desc" data-ouvrir-fenetre="description" data-reprise>reprendre la remarque en description</button>{% else %}<button type="button" class="lien ajout-desc" data-ouvrir-fenetre="description">+ une description</button>{% endif %}{% endif %}{{ pan.bouton(panier) }}</div>
+{% if f.description %}<div class="description-fiche sous-titre-v7" data-description><span class="repliable" id="description-texte" data-description-texte data-modifiable="description">{{ f.description }}</span><button type="button" class="lien" data-description-suite hidden aria-expanded="false" aria-controls="description-texte">lire la suite</button>{{ crayon('description', 'la description') }}</div>{% endif %}
+{% if refus and ouverte in directs %}<p class="f-refus bandeau-refus{{ refus|ton_du_refus }}" role="alert" data-refus-geste>{{ refus }}</p>{% endif %}
+<div class="ligne-compacte">
+  <dl class="meta-fiche">
+    <div class="mf"><dt>Type</dt><dd data-modifiable="type">{{ f.type_lisible }}{{ crayon('type', 'le type') }}</dd></div>
+    {% if f.absorbes %}<div class="mf mf-absorbes"><dt>Tickets qui se lisent ici</dt><dd>{% for a in f.absorbes %}<a class="lien" href="{{ token_href('/tickets?fiche=' ~ a.ticket_id) }}">{{ a.numero }} : {{ a.objet }}</a>{{ ', ' if not loop.last }}{% endfor %}</dd></div>{% endif %}
+    {% if l.ouvert %}<div class="mf"><dt>Urgence</dt><dd data-modifiable="urgence">{{ m.pastille_urgence(l.urgence) }}{% if f.urgence_jusqu_au %} <span class="discret">jusqu'au {{ f.urgence_jusqu_au|jjmm }}</span>{% endif %}{{ crayon('urgence', "le niveau d'urgence") }}</dd></div>
+    {% else %}<div class="mf"><dt>État</dt><dd>clos{% if l.clos_le %} le {{ l.clos_le|jjmmaaaa }}{% endif %}{% if l.motif %}, {{ l.motif|motif_dit }}{% endif %}</dd></div>{% endif %}
+  </dl>
+  <div class="gestes">
+    {% if l.ouvert %}{% if f.peut_relancer %}<form class="geste-direct" method="post" action="{{ token_href('/tickets/geste') }}"><input type="hidden" name="geste" value="relancer_le_syndic"><input type="hidden" name="retour" value="{{ retour }}"><input type="hidden" name="ticket" value="{{ l.ticket_id }}"><button type="submit" class="bouton principal">{{ tk_ico('enveloppe') }}Relancer le syndic</button></form>{% endif %}<details class="deroulant"><summary class="bouton">{{ tk_ico('plus') }}Ajouter…</summary><div class="pop liste-pop"><button type="button" data-ouvrir-fenetre="note">{{ t.ce_qui_s_est_passe|capitalize }}</button><button type="button" data-ouvrir-fenetre="relance">Écrire au syndic…</button><button type="button" data-ouvrir-fenetre="piece">Une pièce</button><button type="button" data-ouvrir-fenetre="lien">Un lien</button><button type="button" disabled title="Les coûts d'un ticket ne sont pas encore enregistrés par CoproScope.">Un coût</button></div></details><details class="deroulant"><summary class="bouton">Action</summary><div class="pop liste-pop"><button type="button" data-ouvrir-fenetre="lien">Relier à un autre ticket…</button><button type="button" data-ouvrir-fenetre="regrouper">Fondre dans un autre ticket…</button></div></details><span class="a-part">{{ ouvre('clore', 'Clore…') }}</span>
+    {% elif f.accueil %}<span class="discret" data-fondu>Ce ticket est regroupé dans <a class="lien" href="{{ token_href('/tickets?fiche=' ~ f.accueil.ticket_id) }}">{{ f.accueil.numero }} : {{ f.accueil.objet }}</a>. Il se lit dans ce dernier et ne se rouvre pas seul.</span>
+    {% else %}{% if l is fondu %}<span class="discret" data-fondu>Ce ticket est regroupé dans un autre ticket, que CoproScope n'a pas noté.</span> {% endif %}{{ ouvre('rouvrir', 'Rouvrir…', '', true) }}{% endif %}
+  </div>
+</div>
+{% if l.ouvert %}
+<div class="cases-qui" aria-label="Qui doit agir">
+  {% call case('Qui') %}{% if l.principale %}{{ tk_ico(m.ICONE_QUI[l.qui_cle]) }}<b>{{ l.principale.debiteur }}</b>{% else %}<b>{{ t.decider }}</b>{% endif %}{% endcall %}
+  {% call case('Quoi') %}{% if l.principale %}{{ l.principale.sortes|join(' et ') }}{% else %}personne n'est attendu{% if l.propose_de_clore %} <span class="propose-ligne">{{ tk_ico('outil') }}<b>CoproScope propose de clore ce ticket</b></span>{% if l.taches_ouvertes %} <span class="propose-reste" data-taches-ouvertes>{{ t.taches_restantes(l.taches_ouvertes) }}</span>{% endif %}{% endif %}{% endif %}{% endcall %}
+  {% if l.principale %}{% call case('Depuis') %}{% if l.principale.jours is not none %}{{ m.jours(l.principale.jours) }}{% else %}{{ tiret() }}{% endif %}{% if f.relances_parties %} · {{ t.relance_dite(f.relances_parties) }}{% endif %}{% if f.relance_au_panier %} · <span data-relance-au-panier>une relance au panier</span>{% endif %}{% endcall %}{% endif %}
+  {% call case('Pour quand', 'pour-quand') %}{% if l.prochaine_date %}{{ m.la_date(l.prochaine_date) }}{% if l.prochaine_date.sur_quoi %} <span class="discret">pour : {{ l.prochaine_date.sur_quoi }}</span>{% endif %}{% else %}<span class="discret">aucune date</span>{% endif %} <button type="button" class="lien" data-ouvrir-fenetre="echeance">+ une date limite</button> <button type="button" class="lien" data-ouvrir-fenetre="action">+ une chose à faire</button>{% endcall %}
+  {% if l.autres %}{% call case('Ensuite') %}{{ l.autres[0].debiteur }}, {{ l.autres[0].sortes|join(' et ') }}{% endcall %}{% endif %}
+</div>
+{% endif %}
+
+{% if f.taches %}
+<section class="taches" aria-labelledby="taches-titre" data-taches><h3 id="taches-titre">Tâches à faire</h3>
+<ul class="liste-taches">
+{% for k in f.taches %}<li class="tache niveau-{{ k.niveau }}{{ ' faite' if k.faite }}" data-tache="{{ k.cle }}">
+  {%- if l.ouvert -%}<form class="geste-direct" method="post" action="{{ token_href('/tickets/geste') }}"><input type="hidden" name="geste" value="tache"><input type="hidden" name="retour" value="{{ retour }}"><input type="hidden" name="ticket" value="{{ l.ticket_id }}"><input type="hidden" name="etape" value="{{ k.cle }}"><input type="hidden" name="vers" value="{{ 'ouverte' if k.faite else 'faite' }}"><button type="submit" class="case-tache{{ ' cochee' if k.faite }}" aria-pressed="{{ 'true' if k.faite else 'false' }}" aria-label="{{ 'Décocher' if k.faite else 'Cocher' }} la tâche : {{ k.libelle }}">{{ 'Faite' if k.faite else 'À faire' }}</button></form>
+  {%- else -%}<span class="case-lue{{ ' cochee' if k.faite }}" role="img" aria-label="{{ 'tâche faite' if k.faite else 'tâche non faite' }}"></span>{%- endif -%}
+  <span class="tache-libelle">{{ k.libelle }}</span>{% if k.qui %}<span class="tache-reste">{{ k.qui }}</span>{% endif %}{% if k.prevue_le %}<span class="tache-reste">prévu le {{ k.prevue_le|jjmm }}</span>{% endif %}{% if k.echeance %}<span class="tache-reste">pour le {{ k.echeance|jjmm }}</span>{% endif %}</li>
+{% endfor %}</ul></section>
+{% endif %}
+
+<div class="zone-onglets">
+  <div class="barre-onglets" role="tablist" aria-label="Le ticket">
+    {% for cle, mot in onglets %}<button type="button" role="tab" id="onglet-{{ cle }}" data-onglet="{{ cle }}" aria-controls="panneau-{{ cle }}" aria-selected="{{ 'true' if cle == f.onglet else 'false' }}">{{ mot }} (<span data-compte-onglet>{{ f.comptes[cle] }}</span>)</button>{% endfor %}
+  </div>
+
+  <div class="cv-panneau" id="panneau-historique" role="tabpanel" aria-labelledby="onglet-historique" data-panneau="historique"{{ ' hidden' if f.onglet != 'historique' }}>
+  {% call cv.tableau('historique', 'Historique du ticket', colonnes.historique, vides.historique, ajout('note', t.ajouter_ce_qui_s_est_passe), f.historique|length) %}
+    {% for h in f.historique %}<tr class="cv-ligne" id="h-{{ h.cle }}" data-id="{{ h.cle }}"{{ ' data-depliable' if h.depliable }}>
+      <td data-k="date" data-tri="{{ h.date }}"><time datetime="{{ h.date }}">{{ h.date|jjmm }}</time></td>
+      <td data-k="par" data-val="{{ h.auteur }}">{{ h.auteur }}</td>
+      <td data-k="sorte" data-val="{{ h.genre }}">{{ tk_ico(h.icone) }}{{ h.genre }}</td>
+      <td data-k="quoi"><span class="{{ 'cv-annulee' if h.retiree else 'cv-texte' }}">{{ h.texte }}</span>{% if h.mention %}<span class="mention-relance" data-pas-partie>{{ h.mention }}</span>{% endif %}{% if h.retiree %} <span class="annule">{{ h.retiree }}</span>{% endif %}</td>
+      <td data-k="pj" data-tri="0"></td>
+      <td data-k="note" data-tri="{{ h.note_le }}">{% if h.note_le %}<time datetime="{{ h.note_le }}">{{ h.note_le|jjmm }}</time>{% else %}{{ tiret() }}{% endif %}</td>
+      <td data-k="gestes">{% if h.retirable %}<button type="button" class="lien" data-ouvrir-fenetre="annuler" data-ligne="{{ h.cle }}">Retirer</button>{% elif h.remet %}{{ direct('remettre', 'Annuler', {'ligne': h.remet}, retour, l.ticket_id, token_href('/tickets/geste')) }}{% endif %}</td></tr>{{ hx.contenu(h, token_href) }}{% endfor %}
+  {% endcall %}</div>
+
+  <div class="cv-panneau" id="panneau-pieces" role="tabpanel" aria-labelledby="onglet-pieces" data-panneau="pieces"{{ ' hidden' if f.onglet != 'pieces' }}>
+  {% call cv.tableau('pieces', 'Pièces du ticket', colonnes.pieces, vides.pieces, ajout('piece', 'Ajouter une pièce'), f.pieces|length) %}
+    {% for p in f.pieces %}<tr class="cv-ligne" data-id="{{ p.cle }}">
+      <td data-k="piece">{{ p.libelle }}</td>
+      <td data-k="etat" data-val="{{ p.etat }}"><span class="st st-{{ p.etat_cle }}">{{ tk_ico(p.icone) }}<span class="st-mot">{{ p.etat }}</span></span></td>
+      <td data-k="a" data-val="{{ p.demandee_a or '—' }}">{{ p.demandee_a or tiret() }}</td>
+      <td data-k="demandee" data-tri="{{ p.demandee_le }}">{% if p.demandee_le %}<time datetime="{{ p.demandee_le }}">{{ p.demandee_le|jjmm }}</time>{% else %}{{ tiret() }}{% endif %}</td>
+      <td data-k="obtenue" data-tri="{{ p.obtenue_le }}">{% if p.obtenue_le %}<time datetime="{{ p.obtenue_le }}">{{ p.obtenue_le|jjmm }}</time>{% else %}{{ tiret() }}{% endif %}</td>
+      <td data-k="relances" data-tri="{{ p.relances }}">{{ p.relances }}</td>
+      <td data-k="gestes">{% if p.a_envoyer %}<button type="button" class="lien" data-ouvrir-fenetre="piece_envoi" data-piece="{{ p.cle }}">{{ p.a_envoyer }}</button>{% endif %}
+        {% if p.retirable %}<button type="button" class="lien" data-retirer-piece="{{ p.cle }}" aria-expanded="false">Retirer</button>{% endif %}
+        {% if p.lien_recu %}{{ direct('ecarter_document', 'Pas la bonne pièce', {'piece': p.cle}, retour, l.ticket_id, token_href('/tickets/geste')) }}{% endif %}</td></tr>
+    {% if p.retirable %}<tr class="cv-detail cv-retrait" data-de="{{ p.cle }}" hidden><td colspan="7">
+      <form class="retrait-piece" method="post" action="{{ token_href('/tickets/geste') }}" data-retrait-piece><input type="hidden" name="geste" value="retirer_piece"><input type="hidden" name="retour" value="{{ retour }}"><input type="hidden" name="ticket" value="{{ l.ticket_id }}"><input type="hidden" name="piece" value="{{ p.cle }}">
+        <fieldset class="puces"><legend>{{ retrait.QUESTION_DU_MOTIF }}</legend>
+          {% for code, mot in retrait.MOTIFS_DE_RETRAIT.items() %}<label class="puce"><input type="radio" name="motif" value="{{ code }}">{{ mot }}</label>{% endfor %}
+          <label class="puce"><input type="radio" name="motif" value="{{ retrait.MOTIF_AUTRE }}">{{ retrait.LIBELLE_AUTRE }}</label></fieldset>
+        <label class="champ-libre" data-retrait-libre hidden><span class="discret">Dites pourquoi, en quelques mots</span><input type="text" name="motif_libre" maxlength="{{ retrait.MOTIF_MAX }}" autocomplete="off"></label>
+        <span class="retrait-actions"><button type="submit" class="bouton petit principal" data-retrait-valider disabled>Retirer</button><button type="button" class="bouton petit" data-retrait-annuler>Annuler</button></span>
+      </form></td></tr>{% endif %}{% endfor %}
+  {% endcall %}</div>
+
+  <div class="cv-panneau" id="panneau-liens" role="tabpanel" aria-labelledby="onglet-liens" data-panneau="liens"{{ ' hidden' if f.onglet != 'liens' }}>
+  {% call cv.tableau('liens', 'Liens du ticket', colonnes.liens, vides.liens, ajout('lien', 'Ajouter un lien'), f.liens|length) %}
+    {% for k in f.liens %}<tr class="cv-ligne" data-id="{{ k.cle }}"><td data-k="sorte" data-val="{{ k.sorte }}">{{ tk_ico(k.icone) }}{{ k.sorte }}</td><td data-k="relation" data-val="{{ k.relation }}">{{ k.relation }}</td><td data-k="lien">{{ k.libelle }}</td><td data-k="gestes">{% if k.geste %}{{ direct('retirer_lien', k.geste, {'lien': k.lien_id}, retour, l.ticket_id, token_href('/tickets/geste')) }}{% endif %}</td></tr>{% endfor %}
+  {% endcall %}</div>
+
+  <div class="cv-panneau" id="panneau-charge" role="tabpanel" aria-labelledby="onglet-charge" data-panneau="charge"{{ ' hidden' if f.onglet != 'charge' }}>
+  {% call cv.tableau('charge', 'Membres en charge du ticket', colonnes.charge, vides.charge, ajout('charge', "Je m'en occupe"), f.charge|length) %}
+    {% for c in f.charge %}<tr class="cv-ligne" data-id="charge-0"><td data-k="membre" data-val="{{ c.membre }}">{{ c.membre }}</td><td data-k="depuis" data-tri="{{ c.en_charge_le }}">{% if c.en_charge_le %}<time datetime="{{ c.en_charge_le }}">{{ c.en_charge_le|jjmm }}</time>{% else %}{{ tiret() }}{% endif %}</td></tr>{% endfor %}
+  {% endcall %}</div>
+
+  <div class="cv-panneau" id="panneau-boucle" role="tabpanel" aria-labelledby="onglet-boucle" data-panneau="boucle"{{ ' hidden' if f.onglet != 'boucle' }}>
+  {% call cv.tableau('boucle', 'Personnes dans la boucle', colonnes.boucle, vides.boucle, ajout_gele('Ajouter une personne', bientot), f.boucle|length) %}
+    {% for b in f.boucle %}<tr class="cv-ligne" data-id="{{ b.cle }}"><td data-k="personne">{{ b.personne }}</td><td data-k="lot">{{ b.lots|join(', ') or '—' }}</td>
+      <td data-k="signale" data-tri="{{ b.signale_le }}">{% if b.signale_le %}<time datetime="{{ b.signale_le }}">{{ b.signale_le|jjmm }}</time>{% else %}{{ tiret() }}{% endif %}</td>
+      <td data-k="reponse" data-tri="{{ b.repondu_le }}">{% if b.repondu_le %}<time datetime="{{ b.repondu_le }}">{{ b.repondu_le|jjmm }}</time>{% else %}{{ tiret() }}{% endif %}</td></tr>{% endfor %}
+  {% endcall %}</div>
+
+  <div class="cv-panneau" id="panneau-depenses" role="tabpanel" aria-labelledby="onglet-depenses" data-panneau="depenses"{{ ' hidden' if f.onglet != 'depenses' }}>
+  {% call cv.tableau('depenses', 'Coûts du ticket', colonnes.depenses, vides.depenses, ajout_gele('Ajouter un coût', "Les coûts d'un ticket ne sont pas encore enregistrés par CoproScope."), 0) %}{% endcall %}</div>
+</div>
+</div>
+<div class="tk" id="tk-fenetres">
+{{ fen.fenetre(fenetres['note'], token_href('/tickets/geste'), retour, ouverte|default(''), refus|default(''), saisie|default({}), l.ticket_id) }}
+{{ fen.fenetre(fenetres_fiche['piece'], token_href('/tickets/geste'), retour, ouverte|default(''), refus|default(''), saisie|default({}), l.ticket_id) }}
+{{ fen.fenetre(fenetres_fiche['lien'], token_href('/tickets/geste'), retour, ouverte|default(''), refus|default(''), saisie|default({}), l.ticket_id) }}
+{{ fen.fenetre(fenetres_fiche['regrouper'], token_href('/tickets/geste'), retour, ouverte|default(''), refus|default(''), saisie|default({}), l.ticket_id) }}
+{% call fen.fenetre(fenetres['annuler'], token_href('/tickets/geste'), retour, ouverte|default(''), refus|default(''), saisie|default({}), l.ticket_id) %}<input type="hidden" name="ligne" data-recoit="ligne">{% endcall %}
+{% call fen.fenetre(fenetres['piece_envoi'], token_href('/tickets/geste'), retour, ouverte|default(''), refus|default(''), saisie|default({}), l.ticket_id) %}<input type="hidden" name="piece" data-recoit="piece">{% endcall %}
+{% call fen.fenetre(fenetres['clore'], token_href('/tickets/geste'), retour, ouverte|default(''), refus|default(''), saisie|default({}), l.ticket_id) %}{% if l.taches_ouvertes %}<p class="clore-reste" data-taches-ouvertes>{{ t.taches_restantes(l.taches_ouvertes) }}. Elles restent ouvertes : clore le ticket ne les ferme pas.</p>{% endif %}{% endcall %}
+{{ pan.fenetre(panier, token_href('/tickets/geste'), retour, ouverte|default(''), refus|default(''), saisie|default({}), token_href(panier.adresse_pieces_manquantes) if panier else '') }}
+{% call fen.fenetre(fenetres['description'], token_href('/tickets/geste'), retour, ouverte|default(''), refus|default(''), saisie|default({}), l.ticket_id, {'texte': f.description}) %}{% if f.remarque_a_reprendre %}<p class="discret">Ce ticket n'a pas encore de description, mais il porte une remarque. <button type="button" class="lien" data-reprendre="{{ f.remarque_a_reprendre }}">Reprendre la première remarque</button></p>{% endif %}{% endcall %}
+{% for cle in ('relance', 'rouvrir', 'objet', 'type', 'urgence', 'charge', 'echeance', 'action') %}{{ fen.fenetre(fenetres[cle], token_href('/tickets/geste'), retour, ouverte|default(''), refus|default(''), saisie|default({}), l.ticket_id) }}{% endfor %}
+</div>
+<script src="/static/tickets_fenetres.js?v=20261121-ecrans-v7"></script>
+<script src="/static/tickets_modifier.js?v=20261218-tic9-modifier"></script>
+<script src="/static/tickets_canevas.js?v=20261224-retablir"></script>
+<script src="/static/tickets_fiche.js?v=20261121-ecrans-v7"></script>
+<script src="/static/tickets_retirer.js?v=20261218-tic7-r1-retirer"></script>
+<script src="/static/tickets_description.js?v=20261218-tic7-r1-description"></script>
+<script src="/static/tickets_panier.js?v=20261218-tic9-panier-2"></script>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% macro symbole(genre) -%}
+{%- set g = genre if genre in ("dossier", "dossier-ouvert", "document", "message") else "autre" -%}
+<svg class="cs-symbole cs-symbole-{{ g }}" data-symbole="{{ g }}" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+{%- if g == "dossier" -%}
+<path d="M2.5 5.5C2.5 4.7 3.1 4 4 4h3.6l1.7 2H16c.8 0 1.5.7 1.5 1.5V15c0 .8-.7 1.5-1.5 1.5H4c-.9 0-1.5-.7-1.5-1.5z"/><path class="trait" d="M2.5 8.5h15"/>
+{%- elif g == "dossier-ouvert" -%}
+<path d="M2.5 16V5.5C2.5 4.7 3.1 4 4 4h3.6l1.7 2H15c.8 0 1.5.7 1.5 1.5V9H4.6c-.4 0-.7.3-.8.7z"/><path class="devant" d="M4.6 9h13.2c.5 0 .8.4.7.9l-1.7 5.9c-.1.4-.5.7-1 .7H3.3c-.5 0-.8-.4-.7-.9l1.3-5.9c.1-.4.4-.7.7-.7z"/>
+{%- elif g == "document" -%}
+<path d="M5 2.5h6.8l3.7 3.7V17c0 .3-.2.5-.5.5H5c-.3 0-.5-.2-.5-.5V3c0-.3.2-.5.5-.5z"/><path class="trait" d="M11.8 2.5v3.7h3.7M7 10h6M7 12.5h6M7 15h3.5"/>
+{%- elif g == "message" -%}
+<rect x="2.5" y="4.5" width="15" height="11" rx="1.5"/><path class="trait" d="M3 5.5l7 5.6 7-5.6"/>
+{%- else -%}
+<circle class="trait" cx="10" cy="10" r="6" stroke-dasharray="2 2"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}

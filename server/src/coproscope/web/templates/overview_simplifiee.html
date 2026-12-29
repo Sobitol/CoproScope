@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% import "_accueil_macros.html" as a with context %}
+{% block topbar_title %}Tableau de bord{% endblock %}
+{% block content %}
+{% set e = accueil.par_cle %}
+<div class="cs-accueil cs-acc-simplifiee" data-cs-interface="simplifiee">
+  <div class="cs-acc-haut">
+    {{ a.avis(accueil) }}
+    {{ a.bascule_interface('simplifiee') }}
+  </div>
+  <div class="cs-acc-grille">
+    <section class="cs-acc-espace" id="espace-a_faire" aria-labelledby="titre-a_faire">
+      <div class="cs-acc-tete"><h3 id="titre-a_faire" title="Ce que le conseil syndical doit faire, le plus urgent en premier"><span aria-hidden="true">📋</span> Ce que vous avez à faire</h3>
+        {% if e.a_faire.href %}<a class="cs-acc-tout" href="{{ a.lien(e.a_faire.href) }}">{{ e.a_faire.lien }}</a>{% endif %}</div>
+      {{ a.contenu_a_faire(e.a_faire) }}
+    </section>
+    {{ a.espace(e.syndic) }}
+    {{ a.espace(e.ag, titre='Prochains rendez-vous') }}
+    {{ a.espace(e.comptes, titre="L'argent de la copropriété en " ~ model.instance.year) }}
+    {{ a.espace(e.pieces, forme='simplifiee') }}
+    {{ a.espace(e.alertes, titre='À surveiller', forme='simplifiee') }}
+  </div>
+</div>
+{% endblock %}

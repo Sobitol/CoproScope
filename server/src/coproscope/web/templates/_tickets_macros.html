@@ -1,0 +1,19 @@
+{% set INTENSITE_ICONE = {'plein': 'n3', 'clair': 'n2', 'filet': 'n1', 'aucune': 'n0'} %}
+{% set INTENSITE_PASTILLE = {'plein': 'urg-urgent', 'clair': 'urg-moyen', 'filet': 'urg-pas', 'aucune': 'urg-sans'} %}
+{% set ICONE_QUI = {'conseil': 'conseil', 'syndic': 'syndic', 'autre': 'autre', 'personne': 'personne'} %}
+{% set ICONE_DATE = {'limite': 'echeance', 'fin_urgence': 'fin_urgence', 'a_faire': 'prochaine_action'} %}
+{% macro pastille_urgence(niveau) -%}
+  {%- if niveau.passee_le -%}
+    <span class="urg urg-passee" title="{{ niveau.raison }}">Urgence passée</span> <span class="depasse">le {{ niveau.passee_le|jjmm }}</span>
+  {%- else -%}
+    <span class="urg {{ INTENSITE_PASTILLE[niveau.intensite] }}"{% if niveau.raison %} title="{{ niveau.raison }}"{% endif %}>{{ tk_ico('urgence', INTENSITE_ICONE[niveau.intensite]) }}{{ niveau.libelle }}</span>
+  {%- endif -%}
+{%- endmacro %}
+{% macro la_date(d, avec_sur=false) -%}
+  {%- if d.depassee_depuis -%}
+    <span class="depasse">{{ tk_ico('depasse') }}{{ d.date|jjmm }}, dépassée · {{ d.libelle_genre }}</span>
+  {%- else -%}
+    <span class="date-genre">{{ tk_ico(ICONE_DATE[d.genre]) }}<time datetime="{{ d.date }}">{{ d.date|jjmm }}</time> · {{ d.libelle_genre }}</span>
+  {%- endif -%}
+{%- endmacro %}
+{% macro jours(n) -%}{{ n }} jour{{ 's' if n > 1 else '' }}{%- endmacro %}

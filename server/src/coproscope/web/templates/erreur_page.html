@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% macro token_href(href) -%}
+  {%- set raw_href = href|default('#') -%}
+  {%- if ui_token_param and raw_href != '#' -%}
+    {{- raw_href -}}{{- '&' if '?' in raw_href else '?' -}}{{- ui_token_param -}}
+  {%- else -%}
+    {{- raw_href -}}
+  {%- endif -%}
+{%- endmacro %}
+{% block topbar_title %}CoproScope{% endblock %}
+{% block content %}
+<div class="tk" id="tk-page">
+<section class="etat-vide" role="alert" aria-labelledby="erreur-titre">
+  <h2 id="erreur-titre">{{ erreur.titre }}</h2>
+  <p>{{ erreur.message }}</p>
+  <p class="lead">{{ erreur.conseil }}</p>
+  <p><a class="bouton principal" href="{{ token_href(erreur.retour) }}">{{ erreur.mot_retour }}</a></p>
+</section>
+</div>
+{% endblock %}

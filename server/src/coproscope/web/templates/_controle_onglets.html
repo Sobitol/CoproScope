@@ -1,0 +1,5 @@
+{% set _jeton = ('?' ~ ui_token_param) if ui_token_param else '' %}
+<nav class="cs-controle-onglets cs-comptes-tabs" aria-label="Contrôle : comptes et gouvernance">
+  <a href="/comptes{{ _jeton }}"{% if page == 'accounting' %} class="active" aria-current="page"{% endif %}>Comptes</a>
+  <a href="/controle-gouvernance{{ _jeton }}"{% if page == 'controle_gouvernance' %} class="active" aria-current="page"{% endif %}>Gouvernance</a>
+</nav>

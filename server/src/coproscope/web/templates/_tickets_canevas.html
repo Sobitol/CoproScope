@@ -1,0 +1,7 @@
+{% macro tableau(cle, aria, colonnes, vide, ajout, nombre, garde=none) -%}
+<div class="canevas" data-zone="{{ cle }}"><div class="cv-barre"><div class="cv-pastilles" aria-live="polite"></div>{{ ajout }}</div>
+<p class="cv-vide" data-vide{{ ' hidden' if nombre }}>{{ vide }}</p>
+<div class="cv-cadre"{{ ' hidden' if not nombre }}><table class="liste cv" data-canevas="{{ cle }}" data-colonnes="{{ colonnes|tojson|forceescape }}" aria-label="{{ aria }}"{% if garde %} data-ecran="{{ garde.ecran }}" data-sauvegarde="{{ garde.adresse }}" data-gardees="{{ garde.gardees|tojson|forceescape }}"{% if garde.tri_initial %} data-tri-initial="{{ garde.tri_initial }}"{% endif %}{% endif %}>
+<thead><tr>{% for c in colonnes %}<th scope="col" data-k="{{ c.k }}"{{ ' hidden' if not c.defaut }}>{{ c.t }}{% if c.sous %}<small class="cv-sous">{{ c.sous }}</small>{% endif %}</th>{% endfor %}</tr></thead>
+<tbody>{{ caller() }}</tbody></table></div></div>
+{%- endmacro %}

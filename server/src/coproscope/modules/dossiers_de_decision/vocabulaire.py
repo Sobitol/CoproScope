@@ -1,0 +1,38 @@
+# -*- coding: utf-8 -*-
+from __future__ import annotations
+
+REGLE = "dossiers-v1"
+ORIGINE_HUMAINE = "CORRIGE_HUMAIN"
+
+GESTE_GARDE = "garde"
+GESTE_ECARTE = "ecarte"
+GESTE_DEFAIT = "defait"
+GESTE_MEME_PIECE = "meme_piece"
+GESTE_PIECES_DISTINCTES = "pieces_distinctes"
+GESTES = (GESTE_GARDE, GESTE_ECARTE, GESTE_DEFAIT, GESTE_MEME_PIECE, GESTE_PIECES_DISTINCTES)
+GESTES_SUR_UNE_PIECE = (GESTE_GARDE, GESTE_ECARTE, GESTE_MEME_PIECE, GESTE_PIECES_DISTINCTES)
+
+RAISON_VERSION_ENVOYEE = "version_envoyee"
+RAISON_SEULE_SIGNEE = "seule_signee"
+RAISON_PLUS_RECENTE = "plus_recente"
+RAISON_NATURE = "nature"
+RAISONS_DE_SUGGESTION: dict[str, str] = {
+    RAISON_VERSION_ENVOYEE: "c'est la version envoyée aux copropriétaires",
+    RAISON_SEULE_SIGNEE: "c'est la seule version signée",
+    RAISON_PLUS_RECENTE: "c'est la version la plus récente",
+    RAISON_NATURE: "c'est la seule pièce de la nature attendue",
+}
+ORDRE_DES_RAISONS = (RAISON_VERSION_ENVOYEE, RAISON_SEULE_SIGNEE, RAISON_PLUS_RECENTE, RAISON_NATURE)
+
+RAISON_ECARTEE_PAR_DEFAUT = "Écartée par vous"
+RAISON_REMPLACEE = "Remplacée par vous"
+
+MOUVEMENT_RETIRE = "retire"
+MOUVEMENT_REMIS = "remis"
+MOUVEMENTS_DE_RETRAIT = (MOUVEMENT_RETIRE, MOUVEMENT_REMIS)
+
+RAISON_MAX = 300
+TITRE_MAX = 200
+
+PREFIXE_CHOIX = "CHX-"
+PREFIXE_RETRAIT = "RTR-"

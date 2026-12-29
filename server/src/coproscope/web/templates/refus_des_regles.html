@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block topbar_title %}{{ refus.page }}{% endblock %}
+
+{% block topbar_action %}
+<div class="cs-top-actions">
+{{ super() }}
+<span class="cs-alerte-regles" tabindex="0" title="{{ refus.phrase }}">
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 3.5 2.6 19.8h18.8z"/><path d="M12 10v4.6M12 17.4v.2"/></svg>
+  <span>{{ refus.alerte }}</span>
+</span>
+</div>
+{% endblock %}
+{% block content %}
+{% include "_refus_des_regles.html" %}
+{% endblock %}

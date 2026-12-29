@@ -1,0 +1,95 @@
+{% import "_tickets_canevas.html" as cv %}
+{% import "_cellule_controle.html" as cc with context %}
+
+{% macro piece(p) -%}
+{% if p.href %}<a class="cc2-src" href="{{ cc.adresse(p.href) }}">{{ p.nom }}</a>{% else %}<span>{{ p.nom }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro echelle(pieces) -%}
+<ul class="cc2-echelle">{% for p in pieces %}<li class="cc2-niveau" data-niveau="{{ p.nature }}"><span class="cc2-niv-lib">{{ piece(p) }}</span><span class="cc2-niv-mt">{{ p.montant }}</span><span class="cc2-niv-sous">{{ p.nature_mot }}</span></li>{% endfor %}</ul>
+{%- endmacro %}
+
+{% macro tableau(c, gardees, retour) -%}
+{% set garde = {'ecran': c.ecran, 'adresse': cc.adresse('/canevas/colonnes'), 'gardees': gardees} %}
+{% call cv.tableau('comptes-' ~ c.bloc, 'Opérations de l\'exercice ' ~ c.exercice, c.colonnes, c.phrase_vide, '', c.lignes|length, garde) %}
+{% for l in c.lignes %}
+{% set s = l.suite %}
+<tr class="cv-ligne cc2-dep" data-id="{{ l.id }}">
+  <td data-k="verdict" rowspan="2" class="cc2-marge" data-val="{{ l.marge.mot }}">{{ cc.marge(l.marge, 'operation', l.id, retour, l.empreinte, c.exercice) }}</td>
+  <td data-k="operation" rowspan="2" class="cc2-operation v3-op" data-val="{{ l.libelle }}">
+    <div class="v3-op-ligne"><b>{{ l.libelle }}</b><span class="v3-sep" aria-hidden="true">·</span><span class="v3-autorise">{{ l.autorise.texte }}</span></div>
+    {% if l.origine_du_nom %}<small>{{ l.origine_du_nom }}</small>{% endif %}
+    {% if l.autorise.acte_id %}<a class="v4-vers-gouv" href="{{ cc.adresse('/controle-gouvernance?ligne=' ~ l.autorise.acte_id) }}">{{ l.autorise.lien }} ›</a>{% endif %}</td>
+  <td data-k="sens" class="cc2-sens" data-val="{{ l.sens }}">{{ l.sens }}</td>
+  <td data-k="vote" class="cc2-num" data-val="{{ l.cellules.vote.texte }}" data-tri="">{{ cc.cellule(l.cellules.vote, retour) }}</td>
+  <td data-k="comptes" class="cc2-constate v3-constate" data-val="{{ l.cellules.comptes.texte }}">{{ cc.cellule(l.cellules.comptes, retour) }}
+    {% if l.depenses.comptes %}<details class="v3-documents"><summary>{{ c.mots.les_documents.format(n=l.depenses.comptes|length) }}</summary>{{ echelle(l.depenses.comptes) }}</details>{% endif %}</td>
+  <td data-k="paiements" class="cc2-argent v3-argent" data-val="{{ l.cellules.paiements.texte }}">{{ cc.cellule(l.cellules.paiements, retour) }}
+    <div class="cc2-kv"><span>{{ c.mots.reste_du }}</span><span>{{ c.mots.non_lu }}</span></div>
+    {% if l.depenses.paiements %}{{ echelle(l.depenses.paiements) }}{% endif %}</td>
+  <td data-k="preuve" class="cc2-exec v3-preuve" data-val="{{ l.cellules.preuve.texte }}">{{ cc.cellule(l.cellules.preuve, retour) }}
+    {% if l.preuves %}<div class="cc2-niv-sous"><button type="button" class="cc2-geste cc2-mini" data-ouvrir-fenetre="rattacher" data-operation_id="{{ l.id }}" data-libelle="{{ l.libelle }}">{{ c.mots.corriger }}</button>
+      <details class="cc2-une"><summary class="cc2-geste cc2-mini g-une">{{ c.mots.une_a_une }} ▾</summary>{{ echelle(l.preuves) }}</details></div>{% endif %}
+    <div class="v3-preuve-ligne">{{ c.mots.realise }}</div><div class="v3-preuve-ligne">{{ c.mots.reception }}</div>
+    <div class="cc2-gestes"><button type="button" class="cc2-geste" data-geste="preuve" data-ouvrir-fenetre="preuve" data-operation_id="{{ l.id }}" data-libelle="{{ l.libelle }}">{{ c.mots.ajouter }}</button></div></td>
+</tr>
+<tr class="cv-suite cc2-rec" data-de="{{ l.id }}">
+  <td data-k="sens" class="cc2-sens is-rec">{{ s.sens }}</td>
+  <td data-k="vote" class="cc2-num"><span class="cc2-vide">{{ s.vote }}</span></td>
+  <td data-k="comptes" class="cc2-constate v3-constate">{% if s.comptes.lu %}{{ s.comptes.texte }}{{ echelle(s.comptes.pieces) }}{% else %}<p class="v3-absent" tabindex="0"><span aria-hidden="true">∅</span> {{ s.comptes.texte }}</p>{% endif %}</td>
+  <td data-k="paiements" class="cc2-argent v3-argent"><div class="cc2-kv"><span>{{ s.recu.libelle }}</span><span>{{ s.recu.texte }}</span></div>{% if s.recu.pieces %}{{ echelle(s.recu.pieces) }}{% endif %}
+    <div class="cc2-kv"><span>{{ s.a_recevoir.libelle }}</span><span>{{ s.a_recevoir.texte }}</span></div></td>
+  <td data-k="preuve" class="cc2-exec cc2-vide">{{ s.sans_objet }}</td>
+</tr>
+<tr class="cv-suite cc2-solde" data-de="{{ l.id }}">
+  <td></td>
+  <td data-pleine="1" colspan="6">{{ s.solde.texte }}<div class="v3-regle-controle"><div class="v3-regle-signe"><span class="sg-ligne" title="{{ s.solde.mot }} — {{ s.solde.impossible }}" aria-label="{{ s.solde.mot }} — {{ s.solde.impossible }}" tabindex="0"><span class="sg-alerte sg-impossible"><b aria-hidden="true">?</b><em>{{ s.solde.mot }}</em></span></span></div></div></td>
+</tr>
+{% endfor %}
+{% endcall %}
+{%- endmacro %}
+
+{% macro fenetre_rattacher(c, retour) -%}
+<div class="fenetre" id="fenetre-rattacher" role="dialog" aria-modal="true" aria-labelledby="fen-rattacher-titre" hidden>
+<form class="f-boite moyenne" method="post" action="{{ cc.adresse('/comptes/preuve') }}">
+  <input type="hidden" name="retour" value="{{ retour }}">
+  <input type="hidden" name="operation_id" value="" data-recoit="operation_id"><input type="hidden" name="vers" value="" data-rattacher-vers>
+  <div class="f-tete"><h2 id="fen-rattacher-titre">{{ c.mots.corriger }}</h2><button type="button" class="f-fermer" data-fermer aria-label="{{ c.mots.fermer }}">×</button></div>
+  <div class="f-corps">
+    <p class="f-question">{{ c.mots.rattacher_question }}</p>
+    <label class="champ-bloc"><span>{{ c.mots.fen_op }}</span><input type="text" value="" data-recoit="libelle" readonly></label>
+    {% for l in c.lignes %}{% if l.preuves %}
+    <fieldset class="puces cc-rattacher-pieces" data-pour="{{ l.id }}" hidden disabled><legend>{{ c.mots.rattacher_pieces }}</legend>
+      {% for p in l.preuves if p.doc %}<label class="puce"><input type="radio" name="doc" value="{{ p.doc }}"{{ ' checked' if loop.first }}>{{ p.nom }} · {{ p.nature_mot }} · {{ p.montant }}</label>{% endfor %}
+    </fieldset>{% endif %}{% endfor %}
+    <label class="champ-bloc"><span>{{ c.mots.rattacher_vers }}</span>
+      <input type="text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" data-rattacher-champ data-recherche-vue="{{ c.vue_operation }}" placeholder="{{ c.mots.rattacher_aide }}"></label>
+    <p class="cc-piece-choisie" role="status" data-rattacher-pastille hidden><span data-rattacher-choisie class="est-choisie"></span><button type="button" class="cc-piece-retirer" data-rattacher-retirer hidden aria-label="{{ c.mots.rattacher_changer }}" title="{{ c.mots.rattacher_changer }}">×</button></p>
+    <div class="note-liste" data-rattacher-liste hidden></div>
+  </div>
+  <div class="f-pied"><span class="discret">{{ c.mots.rattacher_pied }}</span><button type="button" class="bouton" data-fermer>{{ c.mots.fen_annuler }}</button><button type="submit" name="geste" value="detacher" class="bouton">{{ c.mots.detacher }}</button><button type="submit" name="geste" value="deplacer" class="bouton principal">{{ c.mots.rattacher_ok }}</button></div>
+</form></div>
+<script src="/static/comptes_rattacher.js?v=20261221-ctl1-corr" defer></script>
+{%- endmacro %}
+
+{% macro fenetre_preuve(c, retour) -%}
+<div class="fenetre" id="fenetre-preuve" role="dialog" aria-modal="true" aria-labelledby="fen-preuve-titre" hidden>
+<form class="f-boite moyenne" method="post" action="{{ cc.adresse('/comptes/preuve') }}">
+  <input type="hidden" name="geste" value="ajouter"><input type="hidden" name="retour" value="{{ retour }}">
+  <input type="hidden" name="operation_id" value="" data-recoit="operation_id"><input type="hidden" name="doc" value="" data-preuve-doc>
+  <div class="f-tete"><h2 id="fen-preuve-titre">{{ c.mots.ajouter|replace('+ ', '') }}</h2><button type="button" class="f-fermer" data-fermer aria-label="{{ c.mots.fermer }}">×</button></div>
+  <div class="f-corps">
+    <label class="champ-bloc"><span>{{ c.mots.fen_op }}</span><input type="text" value="" data-recoit="libelle" readonly></label>
+    <label class="champ-bloc"><span>{{ c.mots.fen_piece }}</span>
+      <input type="text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" data-preuve-champ data-recherche-vue="{{ c.vue_piece }}" placeholder="{{ c.mots.fen_piece_aide }}"></label>
+    <p class="cc-piece-choisie" role="status" data-preuve-pastille hidden><span data-preuve-choisie class="est-choisie"></span><button type="button" class="cc-piece-retirer" data-preuve-retirer hidden aria-label="{{ c.mots.fen_changer }}" title="{{ c.mots.fen_changer }}">×</button></p>
+    <div class="note-liste" data-preuve-liste hidden></div>
+    <fieldset class="puces"><legend>{{ c.mots.fen_sens }}</legend>{% for v, m in c.choix_preuve.sens %}<label class="puce"><input type="radio" name="sens" value="{{ v }}"{{ ' checked' if v == c.choix_preuve.sens_defaut }}>{{ m }}</label>{% endfor %}</fieldset>
+    <label class="champ-bloc"><span>{{ c.mots.fen_nature }} <span class="requis">{{ c.mots.fen_requis }}</span></span><select name="nature" required><option value="" selected disabled>{{ c.mots.fen_a_choisir }}</option>{% for v, m in c.choix_preuve.natures %}<option value="{{ v }}">{{ m }}</option>{% endfor %}</select></label>
+    <label class="champ-bloc"><span>{{ c.mots.fen_montant }}</span><input type="text" name="montant" inputmode="decimal" autocomplete="off"><small class="discret">{{ c.mots.fen_montant_aide }}</small></label>
+    <label class="champ-bloc"><span>{{ c.mots.fen_motif }}</span><input type="text" name="motif" maxlength="300" autocomplete="off"></label>
+  </div>
+  <div class="f-pied"><span class="discret">{{ c.mots.fen_pied }}</span><button type="button" class="bouton" data-fermer>{{ c.mots.fen_annuler }}</button><button type="submit" class="bouton principal">{{ c.mots.fen_enregistrer }}</button></div>
+</form></div>
+<script src="/static/comptes_preuve.js?v=20261220-ctl1-geste" defer></script>
+{%- endmacro %}

@@ -1,0 +1,4 @@
+incident_id,date_signalement,lieu,description,piece_ref,doc_ids,photo_or_piece,syndic_or_provider,status,priority,next_action,action_due_date,expected_closure_proof,closure_proof_ref,contract_or_insurance_ref,source_refs,notes
+INC-FICTIF-01,2026-05-03,Parking niveau -1,Fuite persistante signalee dans une zone commune.,,,,,A_QUALIFIER,P1,"Verifier assurance, prestataire et preuve attendue.",2026-05-10,Photo ou document masque apres intervention.,,,,
+INC-FICTIF-02,2026-04-18,Local technique,Panne recurrente a suivre avant cloture.,,,,,EN_ATTENTE_PREUVE,P2,Demander la preuve de resolution au syndic.,2026-05-02,Facture ou compte rendu d'intervention.,,,,
+INC-FICTIF-03,2026-03-28,Hall,Signalement classe apres verification locale.,,,,,CLOTURE,P3,,,,PREUVE-FICTIVE-CLOTURE,,,

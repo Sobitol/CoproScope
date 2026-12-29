@@ -1,0 +1,40 @@
+(function (w, d) {
+  "use strict";
+  var monte = false;
+  function monter(fen) {
+    if (monte || !w.CSNoteListe) { return; }
+    var champ = fen.querySelector("[data-preuve-champ]"), racine = fen.querySelector("[data-preuve-liste]");
+    var doc = fen.querySelector("[data-preuve-doc]"), dite = fen.querySelector("[data-preuve-choisie]"), pastille = fen.querySelector("[data-preuve-pastille]");
+    var retirer = fen.querySelector("[data-preuve-retirer]"), vue = champ.getAttribute("data-recherche-vue"), liste;
+
+    function choisir(l) {
+      if (!l || !l.res) { return; }
+      doc.value = liste.cleDe(l.res);
+      dite.textContent = l.res.libelle || l.res.titre || doc.value; pastille.hidden = false; retirer.hidden = false;
+      champ.value = ""; liste.fermer(); champ.setAttribute("aria-expanded", "false");
+      var suite = fen.querySelector("[name=montant]"); if (suite) { suite.focus(); }
+    }
+    function effacer() { doc.value = ""; dite.textContent = ""; pastille.hidden = true; retirer.hidden = true; }
+    retirer.addEventListener("click", function () { effacer(); champ.focus(); });
+    liste = w.CSNoteListe.creer(racine, { choisir: choisir, change: function () { champ.setAttribute("aria-expanded", racine.hidden ? "false" : "true"); } });
+    champ.addEventListener("focus", function () { liste.ouvrir(vue, "", champ.value, {}); });
+    champ.addEventListener("input", function () { if (racine.hidden) { liste.ouvrir(vue, "", champ.value, {}); } else { liste.taper(champ.value); } });
+    champ.addEventListener("keydown", function (e) {
+      if (racine.hidden) { return; }
+      if (e.key === "ArrowDown") { e.preventDefault(); liste.bouger(1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); liste.bouger(-1); }
+      else if (e.key === "Enter") { e.preventDefault(); choisir(liste.courante()); }
+      else if (e.key === "Escape") { e.stopPropagation(); liste.fermer(); }
+    });
+    fen.addEventListener("close", effacer);
+    monte = true;
+  }
+
+  d.addEventListener("click", function (e) {
+    if (!e.target.closest("[data-ouvrir-fenetre='preuve']")) { return; }
+    var fen = d.getElementById("fenetre-preuve");
+    if (!fen) { return; }
+    monter(fen);
+    w.setTimeout(function () { var champ = fen.querySelector("[data-preuve-champ]"); if (champ && !fen.hidden) { champ.focus(); } }, 0);
+  });
+})(window, document);

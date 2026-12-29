@@ -1,0 +1,47 @@
+{% macro bouton(p) -%}
+{% if p %}<button type="button" class="bouton panier-bouton" data-ouvrir-fenetre="panier" title="{{ p.nom_accessible }}" aria-label="{{ p.nom_accessible }} : {{ p.nombre }}">{{ tk_ico('panier_plein' if p.nombre else 'panier') }}{{ p.nom }} <b class="nb" data-panier-compte>{{ p.nombre }}</b></button>{% endif %}
+{%- endmacro %}
+
+{% macro fenetre(p, action, retour, ouverte, refus, saisie, adresse_pieces_manquantes) -%}
+{% if p %}{% set ici = ouverte == 'panier' %}
+<div class="fenetre" id="fenetre-panier" role="dialog" aria-modal="true" aria-labelledby="fen-panier-titre"{{ '' if ici else ' hidden' }}>
+<form class="f-boite large" method="post" action="{{ action }}" data-panier data-entete="{{ p.entete }}" data-pied="{{ p.pied }}" data-jour="{{ p.jeton_du_jour }}" data-aujourdhui="{{ p.aujourdhui }}">
+  <input type="hidden" name="geste" value="panier"><input type="hidden" name="retour" value="{{ retour }}">
+  <div class="f-tete"><h2 id="fen-panier-titre">Préparer la demande au syndic</h2><button type="button" class="f-fermer" data-fermer aria-label="Fermer">{{ tk_ico('fermer') }}</button></div>
+  <div class="f-corps fd-deux" data-etape="choix">
+    <div class="fd-choix">
+      <p class="f-question">Que demander cette fois ? Par défaut, tout ce qui est au panier.</p>
+      <p class="panier-source" data-panier-source>{{ p.phrase }} <a class="lien" href="{{ adresse_pieces_manquantes }}">{{ p.lien_pieces_manquantes }}</a>.</p>
+      {% if ici and refus %}<p class="f-refus{{ refus|ton_du_refus }}" role="alert">{{ refus }}</p>{% endif %}
+      {% if p.lignes %}<h3>Au panier ({{ p.nombre }})</h3>
+      <ul class="fd-liste">{% for l in p.lignes %}
+        <li><label><input type="checkbox" name="{{ l.champ }}" value="1"{{ ' checked' if (not ici or (saisie or {}).get(l.champ) == '1') }} data-texte="{{ l.texte }}" data-ecrira="{{ l.ecrira }}" data-ticket="{{ l.ticket_id }}" data-historique="{{ l.historique }}"><span><span class="fd-nom">{{ l.libelle }}</span><small>Ticket {{ l.numero }} · {{ l.objet }}{% if l.au_panier_le %} · au panier depuis le <time datetime="{{ l.au_panier_le_iso }}">{{ l.au_panier_le }}</time>{% endif %}</small></span></label></li>{% endfor %}
+      </ul>
+      <label class="coche-option fd-joindre"><input type="checkbox" data-joindre-historique> <span>{{ p.joindre }}</span></label>
+      <p class="discret">{{ p.joindre_dit }}</p>
+      {% else %}<p class="panier-vide" data-panier-vide>{{ p.vide_dit }}</p>{% endif %}
+      {% for r in p.retirees %}<p class="panier-retiree" data-retiree>{{ r }}</p>{% endfor %}
+    </div>
+    <div class="fd-texte">
+      <h3><label for="panier-texte">Texte à copier</label></h3>
+      <textarea id="panier-texte" readonly rows="14" data-panier-texte>{{ p.entete }}{% for l in p.lignes %}{{ l.texte }}
+{% endfor %}{{ p.pied }}</textarea>
+      <p class="discret"><b>CoproScope n'envoie rien.</b> Copiez ce texte, envoyez-le de votre messagerie, puis revenez cliquer « Noter comme envoyée… ». Le texte ne contient que les titres des pièces et le ticket d'où elles viennent, et l'historique si vous le joignez.</p>
+      <p class="discret" role="status" data-panier-copie></p>
+    </div>
+  </div>
+  <div class="f-corps" data-etape="noter" hidden>
+    <p class="f-question">Quand et comment la demande est-elle partie ?</p>
+    <div class="fd-noter-champs">
+      <label class="champ-bloc"><span>Date d'envoi <span class="discret">facultatif : aujourd'hui, si vous la laissez vide</span></span><input type="date" name="date" value="{{ (saisie or {}).get('date', '') if ici else '' }}"></label>
+      <label class="champ-bloc"><span>{{ p.mot_du_moyen }}</span><select name="canal">{% for code, libelle in p.canaux %}<option value="{{ code }}"{{ ' selected' if ((saisie or {}).get('canal', p.canal_par_defaut) if ici else p.canal_par_defaut) == code }}>{{ libelle }}</option>{% endfor %}</select></label>
+    </div>
+    <p><b>Ce que CoproScope garde</b> : la date, le moyen d'envoi et les pièces demandées. Il ne garde pas le courriel lui-même. Concrètement :</p>
+    <ul class="fd-ecrira" data-panier-ecrira></ul>
+    <p class="discret">CoproScope note ce que vous dites, sans dire que l'envoi a une valeur officielle.</p>
+  </div>
+  <div class="f-pied" data-pied-etape="choix"><button type="button" class="bouton principal" data-copier>{{ tk_ico('copier') }}Copier le texte</button><button type="button" class="bouton" data-noter{{ '' if p.lignes else ' disabled' }}>{{ tk_ico('envoyee') }}Noter comme envoyée…</button><button type="button" class="bouton" data-fermer>Fermer</button></div>
+  <div class="f-pied" data-pied-etape="noter" hidden><button type="button" class="bouton" data-retour>Retour</button><button type="submit" class="bouton principal">{{ tk_ico('envoyee') }}Noter l'envoi</button></div>
+</form></div>
+{% endif %}
+{%- endmacro %}

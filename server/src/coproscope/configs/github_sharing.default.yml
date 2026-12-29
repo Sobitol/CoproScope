@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "url_depot_public": "https://github.com/Sobitol/CoproScope",
+  "chemins_autorises_partage": [
+    "README.md",
+    "CLAUDE.md",
+    "LICENSE",
+    ".gitignore",
+    "server/",
+    "docs/",
+    "examples/synthetic_copro/",
+    ".github/"
+  ],
+  "prefixes_ignores": [
+    ".git/"
+  ],
+  "prefixes_jamais_partager": [
+    "coproscope-instances/",
+    "outputs/",
+    "staging/",
+    "logs/"
+  ],
+  "motifs_jamais_partager": [
+    ".env.local",
+    ".secrets",
+    ".venv/",
+    ".egg-info",
+    "__pycache__",
+    ".pytest_cache/",
+    ".mypy_cache/",
+    ".ruff_cache/",
+    "logs/",
+    "outputs/",
+    "registers/",
+    "staging/",
+    "privacy_dir/",
+    "redacted_dir/",
+    "biffage/",
+    "biffageops/",
+    "table_correspondance",
+    "registre_screening_confidentialite",
+    "registre_biffages",
+    "file_biffage",
+    "C8_table_correspondance_biffage",
+    "models/",
+    "huggingface/",
+    ".cache/huggingface/",
+    "desktop.ini",
+    "thumbs.db",
+    "OPENAI_API_KEY",
+    "GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
+    "PISTE_CLIENT_SECRET"
+  ],
+  "liste_controle_partage": [
+    "remove private paths",
+    "remove real copropriete data",
+    "replace with synthetic example",
+    "update tests",
+    "document validation"
+  ]
+}

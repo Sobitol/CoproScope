@@ -1,0 +1,95 @@
+a[data-cs-document-lien][aria-current="true"] {
+  border-radius: 4px;
+  box-shadow: inset 3px 0 0 #175cd3;
+  background: #eff8ff;
+  font-weight: 800;
+}
+
+a[data-cs-document-lien]:not(.button-link)[aria-current="true"] {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.cs-document-ouvert {
+  color: #175cd3;
+  font-size: 11.5px;
+  font-weight: 760;
+}
+
+.cs-document-fiche {
+  padding: 3px 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.cs-document-fiche:focus-visible {
+  outline: 3px solid #2e90fa;
+  outline-offset: 2px;
+}
+
+body:has(#cs-explorateur) .cs-lecteur-hote {
+  max-width: clamp(380px, 41vw, 640px);
+}
+
+body[data-cs-lecteur-mode="volet"]:has(#cs-explorateur) .cs-workspace {
+  margin-right: min(var(--cs-lecteur-largeur, 50%), clamp(380px, 41vw, 640px));
+}
+
+.cs-lecteur-ouvert [data-cs-a-cote-du-lecteur] {
+  container-type: inline-size;
+  container-name: cs-a-cote;
+}
+
+@container cs-a-cote (max-width: 760px) {
+  .cs-explorateur-grille {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+
+  .cs-explorateur-dossiers {
+    width: clamp(130px, 28cqi, 200px);
+  }
+}
+
+@container cs-a-cote (max-width: 560px) {
+  .cs-explorateur-liste thead {
+    display: none;
+  }
+
+  .cs-explorateur-liste table,
+  .cs-explorateur-liste tbody,
+  .cs-explorateur-liste tr,
+  .cs-explorateur-liste td {
+    display: block;
+  }
+
+  .cs-explorateur-liste tr {
+    border-top: 1px solid #dce3ec;
+    padding: 6px 0;
+  }
+
+  .cs-explorateur-liste td {
+    border: 0;
+    padding: 2px 0;
+  }
+
+  .cs-explorateur-liste .cs-explorateur-ligne-piece td:not(:first-child) {
+    display: inline-block;
+    margin: 0 12px 0 10px;
+  }
+
+  .cs-explorateur-liste td[data-cs-arrivee]::before,
+  .cs-explorateur-liste [data-cs-tete]::before {
+    color: #667085;
+    font-size: 12px;
+  }
+
+  .cs-explorateur-liste td[data-cs-arrivee]::before {
+    content: attr(data-cs-arrivee) " : ";
+  }
+
+  .cs-explorateur-liste [data-cs-tete]::before {
+    content: attr(data-cs-tete) " : ";
+  }
+}

@@ -1,0 +1,90 @@
+{% macro lien(href) -%}
+  {{- href -}}{%- if ui_token_param -%}{{- '&' if '?' in href else '?' -}}{{- ui_token_param -}}{%- endif -%}
+{%- endmacro %}
+{% macro decrit(c) -%}
+{%- if c.aide or c.erreur %} aria-describedby="{% if c.aide %}{{ c.id }}-aide{% endif %}{% if c.aide and c.erreur %} {% endif %}{% if c.erreur %}{{ c.id }}-erreur{% endif %}"{% endif -%}
+{%- if c.erreur %} aria-invalid="true"{% endif -%}
+{%- endmacro %}
+{% macro champ(c) -%}
+<div class="fcp-champ{% if c.erreur %} a-une-erreur{% endif %}"{% if c.si %} data-fcp-si="{{ c.si }}"{% endif %}>
+  {% if c.sorte == 'radio' %}
+  <fieldset class="fcp-choix"{{ decrit(c) }}>
+    <legend>{{ c.libelle }}{% if c.requis %} <span class="fcp-requis">obligatoire</span>{% endif %}</legend>
+    {% for o in c.options %}
+    <label><input type="radio" name="{{ c.nom }}" value="{{ o.valeur }}"{% if loop.first %} id="{{ c.id }}"{% endif %}{% if o.valeur == c.valeur %} checked{% endif %}> {{ o.libelle }}</label>
+    {% endfor %}
+  </fieldset>
+  {% elif c.sorte == 'case' %}
+  <label class="fcp-case"><input type="checkbox" id="{{ c.id }}" name="{{ c.nom }}" value="oui"{% if c.valeur %} checked{% endif %}{{ decrit(c) }}> {{ c.libelle }}</label>
+  {% else %}
+  <label for="{{ c.id }}">{{ c.libelle }}{% if c.requis %} <span class="fcp-requis">obligatoire</span>{% endif %}</label>
+  {% if c.sorte == 'choix' %}
+  <select id="{{ c.id }}" name="{{ c.nom }}"{{ decrit(c) }}>
+    {% for o in c.options %}<option value="{{ o.valeur }}"{% if o.valeur == c.valeur %} selected{% endif %}>{{ o.libelle }}</option>{% endfor %}
+  </select>
+  {% else %}
+  <input id="{{ c.id }}" name="{{ c.nom }}" type="{{ 'date' if c.sorte == 'date' else 'text' }}" value="{{ c.valeur }}" autocomplete="off"{% if c.liste %} list="{{ c.liste }}"{% endif %}{{ decrit(c) }}>
+  {% endif %}
+  {% endif %}
+  {% if c.aide %}<small class="fcp-champ__aide" id="{{ c.id }}-aide">{{ c.aide }}</small>{% endif %}
+  {% if c.erreur %}<p class="fcp-champ__erreur" id="{{ c.id }}-erreur">{{ c.erreur }}</p>{% endif %}
+</div>
+{%- endmacro %}
+{% macro bloc(b) -%}
+<div class="fcp-bloc" data-fcp-bloc="{{ b.nom }}" data-fcp-natures="{{ b.natures }}"{% if b.si %} data-fcp-si="{{ b.si }}"{% endif %}>
+  <div class="fcp-rapide" data-fcp-rapide hidden>
+    <label for="fcp-g-{{ b.nom }}-rapide">Saisie rapide</label>
+    <input id="fcp-g-{{ b.nom }}-rapide" type="text" autocomplete="off" placeholder="{{ b.exemple }}" aria-describedby="fcp-g-{{ b.nom }}-rapide-aide" data-fcp-rapide-texte>
+    <small id="fcp-g-{{ b.nom }}-rapide-aide">Tapez ou collez la personne en une ligne : ce qui est reconnu remplit les champs ci-dessous. Un champ corrigé à la main n'est jamais réécrit, et sa pastille le dit.</small>
+    <p class="fcp-pastilles" aria-live="polite" data-fcp-pastilles></p>
+  </div>
+  {% if b.homonymes %}
+  <div class="fcp-homonymes" role="note">
+    <p>Une personne au fichier porte déjà ce nom : {{ b.homonymes|join(', ') }}.</p>
+    <p>Si c'est elle, choisissez « une personne déjà au fichier ». Sinon, il peut s'agir d'une autre personne du même nom : cochez la case en bas de ce bloc.</p>
+  </div>
+  {% endif %}
+  {% for c in b.champs %}{{ champ(c) }}{% endfor %}
+</div>
+{%- endmacro %}
+{% set g = fichier.formulaire %}
+<header class="fcp-fiche__entete">
+  <p class="fcp-fiche__sorte">Enregistrer un changement</p>
+  <h3 id="fcp-fiche-titre" tabindex="-1">{{ g.titre }}</h3>
+  <p class="fcp-geste__contexte">{{ g.contexte }}</p>
+  <a class="fcp-fiche__fermer" href="{{ lien(g.annuler_href) }}">Revenir à la fiche sans rien enregistrer</a>
+</header>
+{% if g.erreurs %}
+<div class="fcp-erreurs" role="alert" tabindex="-1" data-fcp-erreurs>
+  <h4>Rien n'a changé dans le fichier</h4>
+  <ul>
+    {% for e in g.erreurs %}<li>{% if e.id %}<a href="#{{ e.id }}">{{ e.libelle }}</a> : {% endif %}{{ e.message }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+<form class="fcp-geste" method="post" action="{{ lien(g.action) }}" novalidate data-fcp-geste>
+  {% for h in g.caches %}<input type="hidden" name="{{ h.nom }}" value="{{ h.valeur }}">{% endfor %}
+  {% for gr in g.groupes %}
+  {% set erreur_dedans = (gr.champs|default([]))|selectattr('erreur')|list or (gr.bloc.champs if gr.bloc else [])|selectattr('erreur')|list %}
+  {% if gr.plie %}
+  <details class="fcp-groupe"{% if gr.ouvert or erreur_dedans %} open{% endif %}{% if gr.si %} data-fcp-si="{{ gr.si }}"{% endif %}>
+    <summary>{{ gr.titre }}</summary>
+  {% else %}
+  <fieldset class="fcp-groupe"{% if gr.si %} data-fcp-si="{{ gr.si }}"{% endif %}>
+    <legend>{{ gr.titre }}</legend>
+  {% endif %}
+    {% for c in gr.champs|default([]) %}{{ champ(c) }}{% endfor %}
+    {% if gr.bloc %}{{ bloc(gr.bloc) }}{% endif %}
+  {% if gr.plie %}</details>{% else %}</fieldset>{% endif %}
+  {% endfor %}
+  <fieldset class="fcp-groupe fcp-groupe--piece">
+    <legend>D'où vient l'information</legend>
+    {% for c in g.piece %}{{ champ(c) }}{% endfor %}
+  </fieldset>
+  <p class="fcp-geste__bilan"><strong>Ce qui s'inscrit au fichier.</strong> {{ g.bilan }}</p>
+  <div class="fcp-geste__boutons">
+    <button type="submit" class="fcp-bouton fcp-bouton--principal">Enregistrer</button>
+    <a href="{{ lien(g.annuler_href) }}">Annuler</a>
+  </div>
+  {% for id, valeurs in g.listes.items() %}<datalist id="{{ id }}">{% for x in valeurs %}<option value="{{ x }}"></option>{% endfor %}</datalist>{% endfor %}
+</form>

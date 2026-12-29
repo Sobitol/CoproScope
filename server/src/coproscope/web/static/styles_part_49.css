@@ -1,0 +1,41 @@
+.tk .note-champ { position: relative; display: block; }
+.tk .champ-bloc .note-champ textarea, .tk .note-miroir {
+  box-sizing: border-box; margin: 0; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px;
+  font-family: inherit; font-size: 13.5px; font-weight: 400; line-height: 1.45; letter-spacing: normal; white-space: pre-wrap; overflow-wrap: break-word;
+  overflow-y: auto; scrollbar-gutter: stable; tab-size: 4;
+}
+.tk .champ-bloc .note-champ textarea { position: relative; display: block; width: 100%; min-height: 150px; resize: vertical; border-color: var(--trait); background: transparent; }
+.tk .note-miroir { position: absolute; inset: 0; display: block; overflow: hidden; color: transparent; background: var(--panneau); pointer-events: none; }
+.tk .note-passage { color: transparent; border-radius: 3px; background: #dce9f7; box-shadow: 0 0 0 1px #b9d0ea; }
+.tk .note-passage[data-genre="demande"] { background: #fdf0d2; box-shadow: 0 0 0 1px #e7c777; }
+.tk .note-passage[data-genre="interlocuteur"] { background: #e3f1e6; box-shadow: 0 0 0 1px #a9d3b2; }
+.tk .note-passage[data-genre="ticket"] { background: #ece7fb; box-shadow: 0 0 0 1px #c5b9ef; }
+.tk .note-barre { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 6px; }
+.tk .note-signe { min-width: 28px; height: 26px; padding: 0 6px; border: 1px solid var(--trait); border-radius: 6px; background: var(--panneau); cursor: pointer; }
+.tk .note-signe:hover, .tk .note-signe:focus-visible { border-color: var(--geste); }
+.tk .note-signe kbd, .tk .note-liste kbd { padding: 0 3px; border: 1px solid #cdd3df; border-bottom-width: 2px; border-radius: 3px; background: #fff; color: #44506a; font: 11px ui-monospace, Consolas, monospace; }
+.tk .note-statut { min-height: 0; margin: 0 0 4px; color: var(--discret); font-size: 12px; }
+.tk .note-statut:empty { display: none; }
+.tk .note-pastilles { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 6px; padding: 0; list-style: none; }
+.tk .note-pastille { display: inline-flex; align-items: center; gap: 4px; padding: 1px 4px 1px 8px; border-radius: 10px; background: #dce9f7; font-size: 12px; }
+.tk .note-pastille[data-genre="demande"] { background: #fdf0d2; }
+.tk .note-pastille[data-genre="interlocuteur"] { background: #e3f1e6; }
+.tk .note-pastille[data-genre="ticket"] { background: #ece7fb; }
+.tk .note-retirer { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; font-size: 14px; line-height: 1; }
+.tk .note-retirer:hover, .tk .note-retirer:focus-visible { background: rgba(0, 0, 0, .12); }
+.tk .note-abandon { margin: 4px 0; padding: 4px 8px; border-radius: 6px; background: var(--urgence-doux); color: #912018; font-size: 12.5px; }
+.tk .note-liste { margin: 0 0 8px; border: 1px solid var(--trait); border-radius: 8px; background: var(--panneau); }
+.tk .note-liste[hidden], .tk .note-abandon[hidden] { display: none; }
+.tk .note-liste-colonnes { display: flex; max-height: 260px; }
+.tk .note-liste-corps { flex: 1 1 auto; min-width: 0; overflow: auto; padding: 2px 0; }
+.tk .note-volet { flex: none; width: 240px; max-height: 260px; padding: 6px 10px; overflow: auto; border-left: 1px solid #e2e6ee; background: #fbfcfe; font-size: 12px; }
+.tk .note-volet h3 { margin: 2px 0; font-size: 13px; }
+.tk .note-liste-pied { display: flex; gap: 12px; padding: 3px 10px; border-top: 1px solid #e2e6ee; color: #6b7486; font-size: 11px; }
+.tk .note-liste .cs-rech-coche { display: none; }
+
+.tk .note-ligne-commande { height: auto; min-height: 26px; flex-wrap: wrap; padding-top: 3px; padding-bottom: 3px; white-space: normal; }
+.tk .note-ligne-commande .cs-rech-nom { flex: 0 0 auto; overflow: visible; }
+.tk .note-ligne-commande .cs-rech-ctx { flex: 1 1 55%; overflow: visible; white-space: normal; text-overflow: clip; }
+.tk .note-ligne-commande.is-grisee { opacity: .55; }
+.tk .note-liste .cs-rech-ligne[aria-selected="true"] { border-color: var(--lien); box-shadow: inset 2px 0 0 var(--lien); }
+@media (max-width: 720px) { .tk .note-volet { display: none; } }

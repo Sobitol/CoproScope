@@ -1,0 +1,154 @@
+{% macro lien(href) -%}
+  {%- set morceaux = (href|default('', true)).split('#', 1) -%}
+  {%- set chemin = morceaux[0] -%}
+  {%- if ui_token_param and chemin -%}{{ chemin }}{{ '&' if '?' in chemin else '?' }}{{ ui_token_param }}{%- else -%}{{ chemin }}{%- endif -%}
+  {%- if morceaux|length > 1 -%}#{{ morceaux[1] }}{%- endif -%}
+{%- endmacro %}
+
+{% macro bascule_interface(active) -%}
+<form class="cs-acc-interface" method="post" action="{{ lien('/accueil/interface') }}" aria-label="Interface de l'accueil">
+  <button type="submit" name="interface" value="avancee"{% if active == 'avancee' %} class="cs-acc-actif" aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>Avancée</button>
+  <button type="submit" name="interface" value="simplifiee"{% if active == 'simplifiee' %} class="cs-acc-actif" aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>Simplifiée</button>
+</form>
+{%- endmacro %}
+
+{% macro avis(acc) -%}
+{% if acc.raison %}<span class="cs-acc-avis" role="note" data-cs-acc-avis title="{{ acc.raison }}"><span aria-hidden="true">⚠ {{ acc.court }}</span><span class="sr-only">{{ acc.raison }}</span></span>{% endif %}
+{%- endmacro %}
+
+{% macro valeur(v) -%}
+{% if v is none %}<span aria-label="non renseigné">—</span>{% else %}{{ v }}{% endif %}
+{%- endmacro %}
+
+{% macro tuile(t) -%}
+{% set balise = 'a' if t.href else 'div' %}
+<{{ balise }} class="cs-acc-tuile" data-cs-tuile="{{ t.cle }}"{% if t.href %} href="{{ lien(t.href) }}"{% endif %}>
+  <span class="cs-acc-ico" aria-hidden="true">{{ t.icone }}</span>
+  <span class="cs-acc-tuile-corps">
+    <strong class="cs-acc-val cs-acc-{{ t.ton if t.valeur is not none else 'gris' }}">{{ valeur(t.valeur) }}</strong>
+    <span class="cs-acc-lib">{{ t.libelle }}</span>
+    <span class="cs-acc-det">{{ t.detail }}</span>
+  </span>
+</{{ balise }}>
+{%- endmacro %}
+
+{% macro rond(e, centre, legende) -%}
+<div class="cs-acc-rond" style="background: conic-gradient({{ e.rond }})" role="img" aria-label="{{ centre }} {{ legende }}">
+  <span><b>{{ centre }}</b><small>{{ legende }}</small></span>
+</div>
+{%- endmacro %}
+
+{% macro non_repris(e) -%}
+{% if e.non_repris %}<p class="cs-acc-phrase cs-acc-non-repris"><i class="cs-acc-pastille cs-acc-fond-gris" aria-hidden="true"></i>{{ e.non_repris }}</p>{% endif %}
+{%- endmacro %}
+
+{% macro contenu_pieces(e) -%}
+<div class="cs-acc-rond-zone">
+  {{ rond(e, e.pct ~ ' %', 'au dossier') }}
+  <div>
+    <dl class="cs-acc-leg">
+      {% for p in e.parts %}<div><dt><i class="cs-acc-pastille cs-acc-fond-{{ p.ton }}" aria-hidden="true"></i>{{ p.libelle }}</dt><dd>{{ p.n }}</dd></div>{% endfor %}
+    </dl>
+    {{ non_repris(e) }}
+  </div>
+</div>
+{% if e.rubriques %}
+<p class="cs-acc-sous-titre">Rubriques avec le plus de manquantes</p>
+<ul class="cs-acc-lignes">
+  {% for r in e.rubriques %}<li><span>{{ r.libelle }}</span><span class="cs-acc-compte">{{ r.n }}</span></li>{% endfor %}
+</ul>
+{% endif %}
+{%- endmacro %}
+
+{% macro contenu_comptes(e) -%}
+{% if e.a_revoir is defined %}
+<dl class="cs-acc-chiffres">
+  <div><dt><a href="{{ lien('/comptes/factures-a-revoir') }}">Factures à revoir</a></dt><dd>{{ e.a_revoir }}</dd></div>
+</dl>
+{% elif e.non_comparees is defined %}
+<dl class="cs-acc-chiffres">
+  <div><dt>Factures non comparées</dt><dd>{{ e.non_comparees }}</dd></div>
+</dl>
+{% endif %}
+{% if e.etat_lu %}<p class="cs-acc-phrase">{{ e.etat_lu }}</p>{% endif %}
+{% if e.etat_non_lu %}<p class="cs-acc-ne-sait-pas">{{ e.etat_non_lu }}</p>{% endif %}
+{%- endmacro %}
+
+{% macro liste_tickets(lignes) -%}
+{% if lignes %}<ul class="cs-acc-lignes" data-cs-tickets>
+  {% for t in lignes %}<li><a href="{{ lien(t.href) }}" title="{{ t.numero }}"><span>{% if t.urgent %}<b class="cs-acc-niv cs-acc-u-plein">{{ t.urgent }}</b> {% endif %}{{ t.libelle }}</span><span class="cs-acc-q">{{ t.depuis }}</span></a></li>{% endfor %}
+</ul>{% endif %}
+{%- endmacro %}
+
+{% macro contenu_a_faire(e) -%}
+{% if e.manque %}<p class="cs-acc-manque">{{ e.manque }}</p>
+{% elif e.vide %}<p class="cs-acc-vide">{{ e.vide }}</p>
+{% else %}{{ liste_tickets(e.tickets) }}{% endif %}
+{% if e.notes %}<p class="cs-acc-suite">{{ e.notes|join(' ') }}</p>{% endif %}
+{%- endmacro %}
+
+{% macro contenu_syndic(e) -%}
+{{ liste_tickets(e.tickets) }}
+<ul class="cs-acc-lignes">
+  {% for r in e.renvois %}<li><a href="{{ lien(r.href) }}"><span>{{ r.libelle }}</span><span class="cs-acc-q">{{ r.page }}</span></a></li>{% endfor %}
+</ul>
+{%- endmacro %}
+
+{% macro contenu_alertes(e) -%}
+{% if e.lignes %}
+<table class="cs-acc-table">
+  <caption class="sr-only">Tickets d'incident ouverts, dans l'ordre de la page des tickets</caption>
+  <colgroup><col class="cs-acc-c-niv"><col class="cs-acc-c-lieu"><col><col class="cs-acc-c-date"><col class="cs-acc-c-statut"></colgroup>
+  <thead><tr>{% for cle in ('niveau', 'lieu', 'signale', 'date', 'statut') %}<th scope="col">{{ e.en_tetes[cle] }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for l in e.lignes %}
+    <tr><td><span class="cs-acc-niv cs-acc-u-{{ l.intensite }}">{{ l.niveau }}</span></td><td>{{ l.lieu }}</td><td><a href="{{ lien(l.href) }}" title="{{ l.numero }} · {{ l.objet }}">{{ l.signale }}</a></td><td>{{ l.date }}</td><td>{{ l.statut }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{%- endmacro %}
+
+{% macro contenu_alertes_liste(e) -%}
+{% if e.lignes %}
+<ul class="cs-acc-lignes cs-acc-alertes-liste">
+  {% for l in e.lignes %}<li><span class="cs-acc-niv cs-acc-u-{{ l.intensite }}">{{ l.niveau }}</span> <a href="{{ lien(l.href) }}" title="{{ l.numero }}">{% if l.lieu != '—' %}{{ l.lieu }} : {% endif %}{{ l.signale }}</a><small>{{ l.date }} · {{ l.statut }}</small></li>{% endfor %}
+</ul>
+{% endif %}
+{%- endmacro %}
+
+{% macro contenu_pieces_barre(e) -%}
+<p class="cs-acc-phrase">{{ e.parts[0].n }} des {{ e.total }} pièces attendues sont au dossier.</p>
+<div class="cs-acc-barre" aria-hidden="true">{% for p in e.parts %}{% if p.n %}<span class="cs-acc-fond-{{ p.ton }}" style="width: {{ (100 * p.n / e.total)|round(2) }}%"></span>{% endif %}{% endfor %}{% if e.reste %}<span class="cs-acc-fond-gris" style="width: {{ (100 * e.reste / e.total)|round(2) }}%"></span>{% endif %}</div>
+<dl class="cs-acc-leg cs-acc-leg-ligne">
+  {% for p in e.parts %}<div><dt><i class="cs-acc-pastille cs-acc-fond-{{ p.ton }}" aria-hidden="true"></i>{{ p.libelle }}</dt><dd>{{ p.n }}</dd></div>{% endfor %}
+</dl>
+{{ non_repris(e) }}
+{% if e.rubriques %}
+<ul class="cs-acc-lignes">
+  {% for r in e.rubriques %}<li><span>Manquantes : {{ r.libelle }}</span><span class="cs-acc-compte">{{ r.n }}</span></li>{% endfor %}
+</ul>
+{% endif %}
+{%- endmacro %}
+
+{% macro espace(e, poignee=false, titre=none, forme='avancee') -%}
+<section class="cs-acc-espace{{ ' cs-acc-large' if e.large and poignee }}" id="espace-{{ e.cle }}" data-cs-espace="{{ e.cle }}" data-cs-titre="{{ titre or e.titre }}" aria-labelledby="titre-{{ e.cle }}">
+  <div class="cs-acc-tete">
+    {% if poignee %}<button type="button" class="cs-acc-poignee" data-cs-poignee aria-describedby="cs-acc-aide" aria-label="Déplacer l'espace {{ e.titre }}" title="Attraper pour déplacer, ou flèches du clavier">⠿</button>{% endif %}
+    <h3 id="titre-{{ e.cle }}"><span aria-hidden="true">{{ e.icone }}</span> {{ titre or e.titre }}</h3>
+    {% if e.href %}<a class="cs-acc-tout" href="{{ lien(e.href) }}">{{ e.lien }}</a>{% endif %}
+  </div>
+  {% if e.manque %}<p class="cs-acc-manque">{% if e.manque_titre %}<strong>{{ e.manque_titre }}.</strong> {% endif %}{{ e.manque }}</p>
+  {% elif e.vide %}<p class="cs-acc-vide">{{ e.vide }}</p>
+  {% elif e.cle == 'pieces' and forme == 'simplifiee' %}{{ contenu_pieces_barre(e) }}
+  {% elif e.cle == 'pieces' %}{{ contenu_pieces(e) }}
+  {% elif e.cle == 'comptes' %}{{ contenu_comptes(e) }}
+  {% elif e.cle == 'alertes' and forme == 'simplifiee' %}{{ contenu_alertes_liste(e) }}
+  {% elif e.cle == 'alertes' %}{{ contenu_alertes(e) }}
+  {% endif %}
+  {% if e.cle == 'syndic' %}{{ contenu_syndic(e) }}{% endif %}
+  {% if e.argent %}<p class="cs-acc-ne-sait-pas">{{ e.argent }}</p>{% endif %}
+  {% if e.ancien %}<p class="cs-acc-suite" data-cs-ancien>{{ e.ancien.texte }} <a href="{{ lien(e.ancien.href) }}">{{ e.ancien.lien }}</a></p>{% endif %}
+  {% if e.notes %}<p class="cs-acc-suite">{{ e.notes|join(' ') }}</p>{% endif %}
+</section>
+{%- endmacro %}

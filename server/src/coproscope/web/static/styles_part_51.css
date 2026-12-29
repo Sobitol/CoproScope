@@ -1,0 +1,7 @@
+.cs-refus-regles { display: flex; align-items: flex-start; gap: 14px; max-width: 70ch; border-left: 5px solid var(--danger); background: var(--danger-soft); }
+.cs-refus-regles-icone, .cs-alerte-regles svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cs-refus-regles-icone { color: var(--danger); }
+.cs-refus-regles h2 { margin: 0 0 6px; color: var(--danger); }
+.cs-refus-regles p { margin: 0 0 6px; }
+.cs-top-actions { display: flex; align-items: center; gap: 12px; }
+.cs-alerte-regles { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: var(--danger); font-size: 13px; font-weight: 700; white-space: nowrap; }

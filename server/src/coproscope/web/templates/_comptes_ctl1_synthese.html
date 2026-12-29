@@ -1,0 +1,14 @@
+{% import "_cellule_controle.html" as cc with context %}
+{% macro synthese(c, retour) -%}
+<div class="cpt-synthese v4-synthese">
+  <p class="cpt-montants">{{ c.synthese.montants }}</p>
+  {% if c.synthese.impossibles %}
+  <section class="v3-bloque v4-controles" id="cc2-blocage" aria-label="Contrôles impossibles sur tout l'exercice">
+    <div class="v4-controles-tete"><b>{{ c.synthese.titre }}</b><a class="g-bouton v3-demander" href="{{ cc.adresse('/tickets?nouveau=1') }}" title="{{ c.synthese.demande_titre }}">{{ c.synthese.demande }}</a></div>
+    <ul class="v4-controles-liste cpt-impossibles">
+      {% for i in c.synthese.impossibles %}<li data-code="{{ i.code }}" title="{{ i.phrase }}"><span class="sg-ligne" tabindex="0" aria-label="{{ i.phrase }}"><span class="sg-alerte sg-impossible"><b aria-hidden="true">?</b><em>contrôle impossible</em></span> <span class="sg-texte">{{ i.court }}</span></span><div class="cc2-marge">{{ cc.marge(i.marge, 'controle', i.sujet_id, retour, '', c.exercice) }}</div></li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{%- endmacro %}

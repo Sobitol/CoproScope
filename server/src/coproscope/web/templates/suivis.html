@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% set view = suivis %}
+{% macro token_href(href) -%}
+  {%- set raw_href = href|default('#') -%}
+  {%- if ui_token_param and raw_href != '#' -%}
+    {{- raw_href -}}{{- '&' if '?' in raw_href else '?' -}}{{- ui_token_param -}}
+  {%- else -%}
+    {{- raw_href -}}
+  {%- endif -%}
+{%- endmacro %}
+{% block topbar_title %}{{ view.title }}{% endblock %}
+{% block content %}
+<section class="suivis" aria-labelledby="suivis-titre">
+  <header class="suivis-entete">
+    <h2 id="suivis-titre">Suivis</h2>
+    <p class="suivis-lead">Ce que le conseil attend : qui doit agir, et depuis quand. Lecture seule.</p>
+    <p class="suivis-cohabitation">{{ view.cohabitation }} <a href="{{ token_href('/tickets') }}">Ouvrir les tickets</a></p>
+  </header>
+
+  {% if view.magasin_absent %}
+  <div class="suivis-vide" role="status">
+    <h3>Le coffre local n'est pas déclaré pour cette copropriété</h3>
+    <p>Il n'y a donc aucun ancien suivi à lire. Les suivis se créent et se suivent dans les tickets.</p>
+  </div>
+  {% elif view.vide %}
+  <div class="suivis-vide" role="status">
+    <h3>Aucun ancien suivi à lire</h3>
+    <p>L'ancien journal est vide, et il ne se remplit plus : un signalement, une transmission au syndic, une relance ou une réponse se notent dans les tickets.</p>
+  </div>
+  {% else %}
+  <nav class="suivis-boites" aria-label="Listes de suivis">
+    {% for b in view.boites %}
+    <a class="suivis-boite{% if b.active %} est-active{% endif %}" href="{{ token_href('/suivis?boite=' ~ b.cle) }}"{% if b.active %} aria-current="page"{% endif %}>
+      <span class="suivis-boite__libelle">{{ b.libelle }}</span>
+      <strong class="suivis-boite__compte">{{ b.compte }}</strong>
+    </a>
+    {% endfor %}
+  </nav>
+  {% if view.dernier_import %}
+  <p class="suivis-import">Dernier import le {{ view.dernier_import.le }} : {{ view.dernier_import.acceptees }} lignes acceptées, {{ view.dernier_import.refusees }} refusées, {{ view.dernier_import.deja_vues }} déjà vues.</p>
+  {% endif %}
+
+  {% if view.fiche_inconnue %}
+  <p class="suivis-alerte" role="status">Aucun suivi ne porte le numéro {{ view.fiche_inconnue }}.</p>
+  {% endif %}
+  {% if view.fiche %}
+  {% set f = view.fiche %}
+  <article class="suivis-fiche" aria-labelledby="suivis-fiche-titre">
+    <header class="suivis-fiche__entete">
+      <p class="suivis-fiche__num">{{ f.id }}{% if f.urgent %} <span class="suivis-urgent">urgent</span>{% endif %}</p>
+      <h3 id="suivis-fiche-titre">{{ f.titre }}</h3>
+      <p class="suivis-fiche__objet">{{ f.objet }}</p>
+      <a class="suivis-fiche__fermer" href="{{ token_href('/suivis?boite=' ~ view.boite) }}">Fermer la fiche</a>
+    </header>
+    <dl class="suivis-fiche__faits">
+      <div><dt>Ouvert le</dt><dd>{{ f.ouvert_le }}</dd></div>
+      <div><dt>État</dt><dd>{{ f.etat }}{% if f.motif %} : {{ f.motif }}{% endif %}</dd></div>
+      <div><dt>En attente de</dt><dd><strong>{{ f.attente.qui }}</strong> {{ f.attente.jours }}<br><small>{{ f.attente.depuis }}</small></dd></div>
+      <div><dt>Demandeur</dt><dd>{{ f.demandeur }}</dd></div>
+      {% if f.resolu_le %}<div><dt>Réparation constatée</dt><dd>{{ f.resolu_le }}</dd></div>{% endif %}
+    </dl>
+    <h4>Fil du suivi</h4>
+    <ol class="suivis-fil">
+      {% for e in f.evenements %}
+      <li>
+        <span class="suivis-fil__date">{{ e.date }}</span>
+        <span class="suivis-fil__type">{{ e.type }}</span>
+        <span class="suivis-fil__qui">{{ e.acteur }} · {{ e.canal }}</span>
+        <p class="suivis-fil__resume">{{ e.resume }}</p>
+        <p class="suivis-fil__source">Source : {% if e.source %}<a href="{{ token_href('/documents/' ~ (e.source|urlencode)) }}">{{ e.source }}</a>{% else %}saisie{% endif %}</p>
+      </li>
+      {% endfor %}
+    </ol>
+    {% if f.signalements %}
+    <h4>Signalements</h4>
+    <ul class="suivis-signalements">
+      {% for s in f.signalements %}
+      <li>{{ s.date }} · {{ s.acteur }}{% if s.demandeur %} · demandeur, {% if s.repondu %}répondu le {{ s.repondu }}{% else %}sans réponse{% endif %}{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </article>
+  {% endif %}
+
+  <div class="suivis-table-cadre">
+    <table class="suivis-table">
+      <caption>{{ view.boite_libelle }} : {{ view.lignes|length }} suivi{{ 's' if view.lignes|length > 1 else '' }} sur {{ view.total }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">N°</th>
+          <th scope="col">Ouvert le</th>
+          <th scope="col">Objet</th>
+          <th scope="col">En attente de</th>
+          <th scope="col">Demandeur</th>
+          <th scope="col">État</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in view.lignes %}
+        <tr class="{% if l.urgent %}est-urgent{% endif %}{% if not l.ouvert %} est-clos{% endif %}">
+          <td data-label="N°"><a href="{{ token_href('/suivis?boite=' ~ view.boite ~ '&fiche=' ~ (l.id|urlencode)) }}">{{ l.id }}</a></td>
+          <td data-label="Ouvert le">{{ l.ouvert_le }}</td>
+          <td data-label="Objet"><strong class="suivis-titre">{{ l.titre }}</strong>{% if l.urgent %} <span class="suivis-urgent">urgent</span>{% endif %}<br><small>{{ l.objet }}</small></td>
+          <td data-label="En attente de"><strong>{{ l.attente.qui }}</strong> <small>{{ l.attente.jours }}</small></td>
+          <td data-label="Demandeur"{% if l.demandeur_attend %} class="suivis-attend"{% endif %}>{{ l.demandeur }}</td>
+          <td data-label="État">{{ l.etat }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="suivis-boite-vide">Aucun suivi dans cette liste.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

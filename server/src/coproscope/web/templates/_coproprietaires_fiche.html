@@ -1,0 +1,166 @@
+{% macro lien(href) -%}
+  {{- href -}}{%- if ui_token_param -%}{{- '&' if '?' in href else '?' -}}{{- ui_token_param -}}{%- endif -%}
+{%- endmacro %}
+{% macro actions_requises(liste) -%}
+{% if liste %}<ul class="fcp-actions">{% for a in liste %}<li>{% if a.href %}<a href="{{ lien(a.href) }}">{{ a.libelle }}</a>{% else %}{{ a.libelle }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+{%- endmacro %}
+
+{% macro contacts(lignes, ajout_href) -%}
+{% if lignes %}
+<ol class="fcp-contacts">
+  {% for k in lignes %}
+  <li class="fcp-contact" value="{{ k.ordre }}">
+    <div class="fcp-contact__ligne">
+      <span class="fcp-contact__qui"><strong class="fcp-contact__nom">{{ k.libelle }}</strong> <span class="fcp-contact__role">{{ k.role }}</span></span>
+      <a class="fcp-crayon" href="{{ lien(k.crayon_href) }}" aria-label="Modifier le contact {{ k.libelle }} ({{ k.role }})"><span aria-hidden="true">✎</span> modifier</a>
+    </div>
+    <small>{% if k.telephone %}{{ k.telephone }}{% else %}<span class="fcp-manque">aucun téléphone</span>{% endif %} · accord : {{ k.accord_libelle }}</small>
+  </li>
+  {% endfor %}
+</ol>
+{% else %}<p class="fcp-manque">Aucun contact d'urgence au fichier.</p>{% endif %}
+<p class="fcp-ajout"><a href="{{ lien(ajout_href) }}">Ajouter un contact d'urgence</a></p>
+{%- endmacro %}
+{% macro identites(liste) -%}
+{% for i in liste %}
+<div class="fcp-identite">
+  <p><strong>{{ i.libelle }}</strong> <small>{{ i.nature }}{% if i.droit %}, {{ i.droit }}{% endif %}{% for x in i.parts %} · lot {{ x.lot }} : {{ x.part }}{% endfor %}</small></p>
+  {% if i.champs %}<dl class="fcp-champs">{% for nom, valeur in i.champs %}<dt>{{ nom }}</dt><dd>{{ valeur }}</dd>{% endfor %}</dl>{% endif %}
+</div>
+{% endfor %}
+{%- endmacro %}
+{% macro coordonnees(lignes) -%}
+{% if lignes %}
+<ul class="fcp-coordonnees">
+  {% for k in lignes %}
+  <li><span class="fcp-coordonnees__type">{{ k.type }}</span> {{ k.valeur }}{% if k.precision %} <small>({{ k.precision }})</small>{% endif %}
+    <br><small>depuis le {{ k.depuis }}{% if k.usages %} · pour {% for u in k.usages %}{{ u.usage }}{% if u.declare != 'oui' %} (non déclaré par la personne){% endif %}{{ ', ' if not loop.last }}{% endfor %}{% endif %}{% if k.courriel %} · accord exprès : {{ k.accord_libelle }}{% endif %}{% if k.a_verifier %} · à confirmer : {{ k.a_verifier|join(', ') }}{% endif %}</small>
+    {%- if k.fin_href %}<br><small class="fcp-gestes">{% if k.accord_href %}<a href="{{ lien(k.accord_href) }}" aria-label="Dire l'accord exprès pour {{ k.valeur }}">dire l'accord</a> · {% endif %}<a href="{{ lien(k.fin_href) }}" aria-label="{{ k.type }} {{ k.valeur }} : ne sert plus">ne sert plus</a></small>{% endif %}</li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="fcp-manque">Aucune coordonnée au fichier.</p>
+{% endif %}
+{%- endmacro %}
+{% macro passage(h) -%}
+du {{ h.debut }}{% if h.fin %} au {{ h.fin }}{% else %}, en cours{% endif %}
+{%- if h.entree %} · acquis par {{ h.entree.libelle }}{% endif %}
+{%- if h.sortie %} · sortie : {{ h.sortie.libelle }}{% if h.sortie.notifiee %}, notifiée au syndic le {{ h.sortie.notifiee }}{% else %}, notification au syndic non connue{% endif %}{% endif %}
+{%- if h.source %} · source : {{ h.source.nature }}{% if h.source.date %} du {{ h.source.date }}{% endif %}{% endif %}
+{%- endmacro %}
+{% set f = fichier.fiche %}
+<aside class="fcp-fiche{% if fichier.formulaire %} fcp-fiche--geste{% endif %}" id="fcp-fiche" aria-labelledby="fcp-fiche-titre" data-fcp-fiche>
+
+  <div class="fcp-modes" role="group" aria-label="Afficher la fiche en" data-fcp-modes hidden>
+    <button type="button" data-mode="volet" aria-pressed="true" title="La page se resserre à côté de la fiche">Volet</button><button type="button" data-mode="tiroir" aria-pressed="false" title="La fiche passe par-dessus la page, sous la barre haute">Tiroir</button>
+  </div>
+  {% if fichier.formulaire %}
+  {% include "_coproprietaires_geste.html" %}
+  {% elif f.sorte == 'compte' %}
+  {% set c = f.compte %}
+  <header class="fcp-fiche__entete">
+    <p class="fcp-fiche__sorte">Copropriétaire · {{ c.forme_libelle }}</p>
+    <h3 id="fcp-fiche-titre">{{ c.libelle }}</h3>
+    <a class="fcp-fiche__fermer" href="{{ lien(fichier.fermer_href) }}">Fermer la fiche</a>
+  </header>
+  {% include "_coproprietaires_annonces.html" %}
+  {% if c.actions %}
+  <section class="fcp-fiche__bloc fcp-fiche__bloc--actions"><h4>Actions requises</h4>{{ actions_requises(c.actions) }}</section>
+  {% endif %}
+  <section class="fcp-fiche__bloc"><h4>Identité</h4>{{ identites(f.identites) }}</section>
+  {% for g in f.collectifs %}
+  <section class="fcp-fiche__bloc"><h4>{{ g.titre }}</h4>
+    {% if g.lignes %}
+    <ul class="fcp-membres">{% for m in g.lignes %}<li>{{ m.libelle }} <small>{{ m.droit }}{% if m.part %} · {{ m.part }}{% endif %}</small></li>{% endfor %}</ul>
+    {% else %}<p class="fcp-manque">Aucun membre au fichier.</p>{% endif %}
+    {% for x in g.manques %}<p class="fcp-manque">{{ x }}</p>{% endfor %}
+    {% if loop.first and f.succession_href %}<p class="fcp-ajout"><a href="{{ lien(f.succession_href) }}">Renseigner la succession</a></p>{% endif %}
+  </section>
+  {% endfor %}
+  <section class="fcp-fiche__bloc"><h4>Qui vote à l'assemblée</h4>
+    <ul class="fcp-votes">
+      {% for v in c.votes %}
+      <li>{% if v.manque %}<span class="fcp-manque">{{ v.manque_libelle }}</span>{% else %}{{ v.libelle }}{% if v.titre %} <small>({{ v.titre }})</small>{% endif %}{% endif %}
+        <small>· lot{{ 's' if v.lots|length > 1 }} {{ v.lots|join(', ') }}</small></li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section class="fcp-fiche__bloc"><h4>Lots et tantièmes</h4>
+    {% set cles_vues = f.cles_avec_valeur %}
+    <table class="fcp-fiche-lots">
+      <caption class="table-caption">{{ f.lots|length }} lot{{ 's' if f.lots|length > 1 }} de ce copropriétaire, un tantième par clé</caption>
+      <thead><tr><th scope="col">Lot</th>{% for k in cles_vues %}<th scope="col" class="fcp-nombre">{{ k.libelle }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for l in f.lots %}
+        <tr><th scope="row"><a href="{{ lien(l.href) }}">{{ l.lot.libelle }}</a>{% if l.depuis or l.entree %}<br><small>{% if l.depuis %}depuis le {{ l.depuis }}{% endif %}{% if l.entree %} · acquis par {{ l.entree.libelle }}{% endif %}</small>{% endif %}</th>
+          {% for k in cles_vues %}<td class="fcp-nombre">{% set v = l.tantiemes[k.rang].valeur %}{% if v %}{{ v }}{% else %}<span class="fcp-manque" title="pas de valeur au fichier">—</span>{% endif %}</td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+      <tfoot><tr><th scope="row">Total</th>{% for k in cles_vues %}<td class="fcp-nombre">{% set v = f.totaux[k.rang].valeur %}{% if v %}{{ v }}{% else %}<span class="fcp-manque" title="somme non établie : un lot n'a pas de valeur">—</span>{% endif %}</td>{% endfor %}</tr></tfoot>
+    </table>
+    {% if f.cles_sans_valeur %}<p><small>{{ f.cles_sans_valeur|join(', ') }} : aucun tantième au fichier pour ces lots.</small></p>{% endif %}
+  </section>
+  <section class="fcp-fiche__bloc"><h4>Coordonnées</h4>
+    {% for p in f.coordonnees %}<h5>{{ p.libelle }}</h5>{{ coordonnees(p.lignes) }}
+    <p class="fcp-ajout"><a href="{{ lien(p.ajout_href) }}" aria-label="Ajouter une coordonnée pour {{ p.libelle }}">Ajouter une coordonnée</a></p>{% endfor %}
+  </section>
+  <section class="fcp-fiche__bloc" id="fcp-contacts"><h4>Contacts d'urgence</h4>
+    {% for g in f.contacts %}<h5>{{ g.lot.libelle }}</h5>{{ contacts(g.lignes, g.ajout_href) }}{% endfor %}
+  </section>
+
+  {% elif f.sorte == 'lot' %}
+  <header class="fcp-fiche__entete">
+    <p class="fcp-fiche__sorte">Lot · {{ f.lot.nature }}</p>
+    <h3 id="fcp-fiche-titre">Lot {{ f.lot.id }}</h3>
+    {% if f.lot.situation %}<p class="fcp-fiche__situation">{{ f.lot.situation }}</p>{% endif %}
+    <a class="fcp-fiche__fermer" href="{{ lien(fichier.fermer_href) }}">Fermer la fiche</a>
+
+    <a class="fcp-fiche__saut" href="#fcp-contacts">Contacts d'urgence : {{ f.contacts|length }}</a>
+  </header>
+  {% include "_coproprietaires_annonces.html" %}
+  <section class="fcp-fiche__bloc"><h4>Propriété</h4>
+    {% if f.compte %}<p><a href="{{ lien(f.compte.href) }}">{{ f.compte.libelle }}</a> <small>{{ f.compte.forme_libelle }}</small></p>
+    {{ actions_requises(f.compte.actions) }}
+    {% else %}<p class="fcp-manque">Aucun titulaire connu à cette date.</p>{% endif %}
+  </section>
+  <section class="fcp-fiche__bloc" id="fcp-contacts"><h4>Contacts d'urgence</h4>{{ contacts(f.contacts, f.ajout_contact_href) }}</section>
+  <section class="fcp-fiche__bloc"><h4>Qui représente le lot à l'assemblée</h4>
+    {% if f.vote and f.vote.personne_id %}<p>{{ f.vote.libelle }}{% if f.vote.titre %} <small>({{ f.vote.titre }})</small>{% endif %}</p>
+    {% elif f.vote and f.vote.manque %}<p class="fcp-manque">{{ f.vote.manque }}</p>
+    {% else %}<p class="fcp-manque">Personne n'est désigné : voir les actions requises du copropriétaire.</p>{% endif %}
+  </section>
+  <section class="fcp-fiche__bloc"><h4>Tantièmes</h4>
+    {% set avec = f.tantiemes|selectattr('valeur')|list %}
+    {% set sans = f.tantiemes|rejectattr('valeur')|list %}
+    {% if avec %}<dl class="fcp-champs">{% for t in avec %}<dt>{{ t.libelle }}</dt><dd>{{ t.valeur }}{% if t.base %} sur {{ t.base }}{% endif %}</dd>{% endfor %}</dl>{% endif %}
+    {% if sans %}<p><small>Aucun tantième au fichier pour : {{ sans|map(attribute='libelle')|join(', ') }}.</small></p>{% endif %}
+  </section>
+  <section class="fcp-fiche__bloc"><h4>Histoire du lot</h4>
+    <ol class="fcp-histoire">
+      {% for h in f.histoire %}
+      <li{% if h.en_cours %} class="est-en-cours"{% endif %}><strong>{{ h.libelle }}</strong> <small>{{ h.droit }}{% if h.part != '1/1' %} · {{ h.part }}{% endif %}</small>
+        <br><small>{{ passage(h) }}</small></li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  {% elif f.sorte == 'ancien' %}
+  {% set a = f.ancien %}
+  <header class="fcp-fiche__entete">
+    <p class="fcp-fiche__sorte">Ancien copropriétaire · sorti le {{ a.sortie }}</p>
+    <h3 id="fcp-fiche-titre">{{ a.libelle }}</h3>
+    <a class="fcp-fiche__fermer" href="{{ lien(fichier.fermer_href) }}">Fermer la fiche</a>
+  </header>
+  {% include "_coproprietaires_annonces.html" %}
+  <section class="fcp-fiche__bloc"><h4>Lots détenus</h4>
+    <ol class="fcp-histoire">
+      {% for h in a.periodes %}
+      <li><a href="{{ lien(h.href) }}">{{ h.lot.libelle }}</a> <small>{{ h.droit }}{% if h.part != '1/1' %} · {{ h.part }}{% endif %}</small>
+        <br><small>{{ passage(h) }}</small></li>
+      {% endfor %}
+    </ol>
+  </section>
+  <section class="fcp-fiche__bloc"><h4>Identité</h4>{{ identites([f.identite]) }}</section>
+  <section class="fcp-fiche__bloc"><h4>Coordonnées</h4>{{ coordonnees(f.coordonnees) }}</section>
+  {% endif %}
+</aside>

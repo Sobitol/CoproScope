@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block content %}
+{% set vue = lisibilite %}
+<section class="band" aria-label="Documents pas encore lus">
+  <div>
+    <p class="eyebrow">Documents pas encore lus</p>
+
+    {% if vue.etat == 'a_decider' and vue.sans_moteur %}<p data-cs-sans-moteur-page><strong>{{ vue.sans_moteur }}</strong></p>{% endif %}
+    <h2>{{ vue.resume }}</h2>
+    {% if vue.etat == 'a_decider' %}
+    <p class="hint">{{ vue.pourquoi_ca_compte }}</p>
+    {% endif %}
+  </div>
+  {% if vue.etat == 'a_decider' and vue.moteur %}
+  <div class="kpi-grid">
+    <div><strong>{{ vue.nombre }}</strong><span>en attente de réponse</span></div>
+    <div><strong>{{ vue.pages_totales }}</strong><span>pages concernées</span></div>
+    <div><strong>{{ vue.duree_totale }}</strong><span>si vous acceptez tout</span></div>
+    <div><strong>{{ vue.deja_reconnus }}</strong><span>déjà reconnus</span></div>
+  </div>
+  {% endif %}
+</section>
+
+{% if request.query_params.get('lance') %}
+<section class="band" aria-label="Reconnaissance lancée">
+  <p><strong>La reconnaissance de texte a démarré.</strong></p>
+  <p class="hint">Elle se poursuit pendant que vous continuez à travailler.
+    Rechargez cette page pour voir où elle en est.</p>
+</section>
+{% endif %}
+
+{% if vue.en_cours %}
+<section class="band" aria-label="Reconnaissances en cours">
+  <div>
+    <p class="eyebrow">En cours</p>
+    <h3>{{ vue.en_cours | length }} document(s) en attente de reconnaissance</h3>
+    <p class="hint">Vous avez donné votre accord pour ces documents. S'ils sont
+      encore là dans quelques minutes, c'est que la reconnaissance n'a pas pu tourner
+      sur ce poste.</p>
+  </div>
+  <ul>
+    {% for doc in vue.en_cours %}
+    <li>{{ doc.nom }} — {{ doc.pages }} page(s) — ? pas encore lu</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if not vue.documents %}
+<section class="band" aria-label="Rien à signaler">
+  <div class="cs-empty-state">
+    <p><strong>Tous les documents ont été lus.</strong></p>
+    <p class="hint">Vous n'avez rien à faire ici pour le moment.
+      {% if vue.refuses %}{{ vue.refuses }} document(s) dont vous avez refusé la lecture
+      ne sont pas reproposés : ils attendent une décision dans la file à arbitrer.{% endif %}</p>
+  </div>
+</section>
+{% else %}
+
+{% for doc in vue.documents %}
+<section class="band" aria-label="Document pas encore lu" id="piece-{{ doc.doc_id }}">
+  <div>
+    <p class="eyebrow">{{ doc.signal }}</p>
+    <h3>{{ doc.titre }}</h3>
+    <p>{{ doc.constat }}</p>
+    {% if doc.ocr_possible %}
+    <p class="hint">{{ doc.remede }}</p>
+    <p class="hint">{{ doc.confidentialite }}</p>
+    <p class="hint">{{ doc.duree }}</p>
+    {% endif %}
+  </div>
+  {% if doc.ocr_possible %}
+  <form method="post" action="{{ token_href('/documents/non-lus/repondre') }}">
+    <input type="hidden" name="doc_id" value="{{ doc.doc_id }}">
+    <input type="hidden" name="nom" value="{{ doc.titre }}">
+    <input type="hidden" name="pages" value="{{ doc.pages }}">
+    <p><strong>{{ doc.question }}</strong></p>
+    <button type="submit" name="reponse" value="ACCEPTE">Lancer la reconnaissance</button>
+    <button type="submit" name="reponse" value="REFUSE">Ne pas traiter ce document</button>
+  </form>
+  {% elif doc.sans_moteur %}
+  <p class="hint" data-cs-sans-moteur>{{ doc.sans_moteur }}</p>
+  {% else %}
+  <p class="hint">La lecture automatique de cette pièce n'a pas encore eu lieu : elle se fera au prochain passage.</p>
+  {% endif %}
+</section>
+{% endfor %}
+
+{% endif %}
+{% endblock %}

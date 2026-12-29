@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block content %}
+
+{% set etats_des_artefacts = {'pret': 'prêt', 'a generer': 'à générer', 'absent': 'absent', 'illisible': 'illisible'} %}
+<header class="cs-documents-tete">
+  <h2>Synthèse des documents</h2>
+  <a class="button-link secondary" href="/documents{{ ui_token_query }}"><span aria-hidden="true">←</span> Revenir aux documents</a>
+</header>
+
+<section class="band">
+  <div>
+    <h3>Documents, preuves et demandes</h3>
+  </div>
+  <div class="kpi-grid">
+    <div><strong>{{ model.documents.documents.count }}</strong><span>documents</span></div>
+    <div><strong>{{ model.documents.requests.count }}</strong><span>demandes syndic</span></div>
+    <div><strong>{{ model.documents.ag.count }}</strong><span>lignes AG</span></div>
+    <div><strong>{{ model.documents.findings.count }}</strong><span>constats</span></div>
+  </div>
+</section>
+
+<section class="band">
+  <div>
+    <h3>Ce qu'on a, ce qui manque, ce qu'il faut demander</h3>
+  </div>
+  <div class="kpi-grid">
+    <div><strong>{{ model.documents.actionable.summary.present }}</strong><span>présents</span></div>
+    <div><strong>{{ model.documents.actionable.summary.missing }}</strong><span>manquants</span></div>
+    <div><strong>{{ model.documents.actionable.summary.obsolete }}</strong><span>obsolètes</span></div>
+    <div><strong>{{ model.documents.actionable.summary.to_request }}</strong><span>à demander</span></div>
+  </div>
+  <div class="button-row compact">
+    <a class="button-link secondary" href="/pieces{{ ui_token_query }}">Atelier pièces</a>
+    <a class="button-link secondary" href="/pdf-traces{{ ui_token_query }}">File reprises PDF</a>
+  </div>
+</section>
+
+<section class="band">
+  <div>
+    <h3>Pièces récentes consultables</h3>
+  </div>
+  <div class="button-row compact">
+    <a class="button-link secondary" href="/pieces{{ ui_token_query }}">Atelier pièces</a>
+  </div>
+</section>
+
+<section class="grid two">
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Typologie documentaire</h3>
+      <span>{{ model.documents.document_types|length }}</span>
+    </div>
+    <table>
+      <thead><tr><th>Type</th><th>Nombre</th></tr></thead>
+      <tbody>
+      {% for label, count in model.documents.document_types.items() %}
+        <tr><td>{{ label }}</td><td>{{ count }}</td></tr>
+      {% else %}
+        <tr><td colspan="2">Registre documentaire absent ou vide.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Pièces à demander</h3>
+      <span>{{ model.documents.actionable.to_request|length }}</span>
+    </div>
+    <table>
+      <thead><tr><th>Niveau</th><th>Pièce</th><th>Diligence</th></tr></thead>
+      <tbody>
+      {% for row in model.documents.actionable.to_request[:12] %}
+        <tr>
+          <td>{{ row.priority or row.criticality }}</td>
+          <td>{{ row.expected_piece or row.expected_label or row.subject }}<br><small>{{ row.reason }}</small></td>
+          <td>{{ row.suggested_diligence or row.action }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="3">Aucune pièce documentaire à demander dans les sorties disponibles.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="grid two">
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Pièces obsolètes ou à classer</h3>
+      <span>{{ model.documents.actionable.summary.obsolete + model.documents.actionable.summary.to_classify }}</span>
+    </div>
+    <table>
+      <thead><tr><th>Statut</th><th>Pièce attendue</th><th>Preuve locale</th></tr></thead>
+      <tbody>
+      {% for row in (model.documents.actionable.obsolete + model.documents.actionable.to_classify)[:12] %}
+        <tr>
+          <td>{{ row.status_label }}</td>
+          <td>{{ row.expected_label or row.document_type }}</td>
+          <td><code>{{ row.display_evidence_ref }}</code></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="3">Pas de pièces obsolètes ou à classer dans la matrice.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Constats documentaires</h3>
+      <span>{{ model.documents.stale_or_missing|length }}</span>
+    </div>
+    <table>
+      <thead><tr><th>Sévérité</th><th>Fait</th><th>Diligence</th></tr></thead>
+      <tbody>
+      {% for row in model.documents.stale_or_missing[:12] %}
+        <tr>
+          <td>{{ row.severity }}</td>
+          <td>{{ row.fact }}</td>
+          <td>{{ row.diligence }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="3">Aucun constat documentaire prioritaire.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="grid two">
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Artefacts</h3>
+      <span>{{ model.documents.artifacts|length }}</span>
+    </div>
+    <div class="artifact-list">
+      {% for artifact in model.documents.artifacts %}
+      <div class="artifact">
+        <strong>{{ artifact.label }}</strong>
+        <span>{{ etats_des_artefacts.get(artifact.state, artifact.state) }}{% if artifact.count %} - {{ artifact.count }} lignes{% endif %}</span>
+        <code>{{ artifact.path }}</code>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Rapport de complétude</h3>
+      <span>{{ "prêt" if model.documents.missing_report.exists else "absent" }}</span>
+    </div>
+    {% if model.documents.missing_report.exists %}
+    <pre class="report">{{ model.documents.missing_report.text }}</pre>
+    {% else %}
+    <div class="empty">Le rapport de complétude n'est pas encore généré pour cette instance.</div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,2 @@
+class Tenu(Exception):
+    pass

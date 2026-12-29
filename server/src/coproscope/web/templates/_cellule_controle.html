@@ -1,0 +1,91 @@
+{% macro adresse(href) -%}
+{%- if ui_token_param and href != '#' -%}{{- href -}}{{- '&' if '?' in href else '?' -}}{{- ui_token_param -}}{%- else -%}{{- href -}}{%- endif -%}
+{%- endmacro %}
+{% macro champs(c, retour, geste) -%}
+<input type="hidden" name="geste" value="{{ geste }}"><input type="hidden" name="niveau" value="{{ c.niveau }}">
+<input type="hidden" name="sujet_id" value="{{ c.sujet_id }}"><input type="hidden" name="controle" value="{{ c.controle }}">
+<input type="hidden" name="texte_machine" value="{{ c.texte_machine }}"><input type="hidden" name="version_regle" value="{{ c.version_regle }}"><input type="hidden" name="retour" value="{{ retour }}">
+{%- endmacro %}
+
+{% macro marques(c) -%}
+
+{%- if c.marques %}<span class="cc-marques">{% for m in c.marques %}
+{%- if m.genre in ('alerte', 'incertain') %}<span class="sg-ligne" title="{{ m.phrase }}" aria-label="{{ m.phrase }}" tabindex="0" role="img"><span class="sg-alerte {{ 'sg-anomalie' if m.genre == 'alerte' else 'sg-impossible' }}"><b aria-hidden="true">{{ m.signe }}</b><em>{{ m.lecteur|lower }}</em></span></span>
+{%- else %}<span class="cc-marque {{ m.classe }}" title="{{ m.phrase }}" tabindex="0" role="img" aria-label="{{ m.phrase }}">{{ m.signe }}</span>{% endif %}
+{%- endfor %}</span>{% endif -%}
+{%- endmacro %}
+
+{% macro cellule(c, retour, refus='') -%}
+<div class="cc-cellule cc-{{ c.etat }}{{ ' cc-sans-cle' if not c.rattachable }}" data-cellule data-etat="{{ c.etat }}"
+     data-niveau="{{ c.niveau }}" data-sujet-id="{{ c.sujet_id }}" data-controle="{{ c.controle }}" data-texte-machine="{{ c.texte_machine }}">
+  <span class="cc-texte" data-cc-texte>{{ c.texte }}</span>
+  {{ marques(c) }}
+  <div class="v4-cellule-pied">
+  <span class="cc-signes">
+    {% if c.origine == 'machine' %}<span class="cc-origine v4-machine" title="Texte de CoproScope" role="img" aria-label="Texte de CoproScope">⚙</span>
+    {% else %}<span class="cc-origine cc-plume" title="Texte écrit par une personne" role="img" aria-label="Texte écrit par une personne">✒</span>{% endif %}
+    {% if c.signature %}<span class="cc-signature" title="{{ c.signature.phrase }}" aria-label="{{ c.signature.phrase }}" tabindex="0">{{ c.signature.glyphe }}{% if c.signature.court %} {{ c.signature.court }}{% endif %}</span>{% endif %}
+  </span>
+  {% if c.rattachable %}
+  <span class="cc-gestes v4-cell-outils">
+    {% if c.etat == 'propose' %}
+    <form method="post" action="{{ adresse('/controle/cellule') }}">{{ champs(c, retour, 'valider') }}<button type="submit" class="cc-geste" title="Je valide ce texte" aria-label="Je valide ce texte">✓</button></form>
+    {% else %}
+    <form method="post" action="{{ adresse('/controle/cellule') }}">{{ champs(c, retour, 'annuler') }}<button type="submit" class="cc-geste" title="Défaire : revenir au texte de CoproScope" aria-label="Défaire : revenir au texte de CoproScope">↶</button></form>
+    {% endif %}
+    <button type="button" class="cc-geste" data-cc-modifier data-ouvrir-fenetre="note" data-niveau="{{ c.niveau }}" data-sujet_id="{{ c.sujet_id }}" data-controle="{{ c.controle }}" data-texte_machine="{{ c.texte_machine }}" data-texte="{{ c.texte }}" title="Je modifie ce texte" aria-label="Je modifie ce texte">✎</button>
+    {% if c.lignes %}<button type="button" class="cc-geste" data-cc-lire aria-expanded="false" title="Lire les notes de cette case" aria-label="Lire les notes de cette case">📖</button>{% endif %}
+    {% if c.etat == 'modifie' %}<button type="button" class="cc-geste" data-cc-machine aria-expanded="false" title="Voir le texte de CoproScope" aria-label="Voir le texte de CoproScope">⚙</button>{% endif %}
+  </span>
+  {% endif %}
+  </div>
+  {% if c.rattachable %}
+  {% if c.machine_a_change %}<small class="cc-change" role="note">Le texte de CoproScope a changé depuis cette note.</small>{% endif %}
+  {% if c.a_revoir %}<small class="cc-change cc-a-revoir" role="note" title="{{ c.a_revoir }}" tabindex="0"><b aria-hidden="true">!</b> à revoir</small>{% endif %}
+  {% if c.etat == 'modifie' %}<p class="cc-derriere" data-cc-derriere hidden><span class="cc-origine" aria-hidden="true">⚙</span> {{ c.texte_machine }}</p>{% endif %}
+  {% if c.lignes %}<ol class="cc-lignes" data-cc-lignes hidden>{% for l in c.lignes %}<li{{ ' class="cc-retiree"' if l.retiree }}>{{ l.texte }} <small title="{{ l.signature.phrase }}">{{ l.signature.glyphe }} {{ l.signature.court }}{{ ' (retirée)' if l.retiree }}</small></li>{% endfor %}</ol>{% endif %}
+  {% else %}<small class="cc-pas-rattachable">Pas encore rattachable</small>{% endif %}
+  {% if refus %}<small class="cc-refus" role="alert">{{ refus }}</small>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro marge(m, niveau, sujet_id, retour, empreinte='', exercice='') -%}
+<div class="cc-marge" data-marge>
+  <details class="cc-verdict-menu">
+    <summary class="sg-marge {{ m.classe if m.statut else 'sg-vide' }}" title="{{ 'Avant : ' if m.d_avant }}{{ m.mot }}{{ ' — ' ~ m.signature.phrase if m.signature }}{{ ' — ' ~ m.phrase if m.phrase }}"
+             aria-label="Ma conclusion : {{ 'Avant : ' if m.d_avant }}{{ m.mot }}">
+      {% if m.statut %}<span class="sg-emoji" aria-hidden="true">{{ m.signe }}</span><em>{{ m.mot }}</em>{% else %}<span class="sg-mot-vide">{{ 'Avant : ' if m.d_avant }}{{ m.mot }}</span>{% endif %}
+    </summary>
+    <form method="post" action="{{ adresse('/controle/cellule') }}" class="sg-menu cc-choix">
+      <input type="hidden" name="geste" value="conclure"><input type="hidden" name="niveau" value="{{ niveau }}"><input type="hidden" name="sujet_id" value="{{ sujet_id }}">
+      <input type="hidden" name="retour" value="{{ retour }}"><input type="hidden" name="empreinte" value="{{ empreinte }}"><input type="hidden" name="exercice" value="{{ exercice }}">
+      {% for o in m.choix %}<button type="submit" name="statut" value="{{ o.statut }}"{{ ' aria-current="true"' if o.statut == m.statut }}><span aria-hidden="true">{{ o.signe }}</span> {{ o.mot }}</button>{% endfor %}
+      {% if m.statut %}<button type="submit" name="statut" value="verdict_retire">Retirer ma conclusion</button>{% endif %}
+      {% if m.signature %}<small title="{{ m.signature.phrase }}">{{ m.signature.glyphe }} {{ m.signature.court }}</small>{% endif %}
+      <a class="sg-menu-ticket" href="{{ adresse('/tickets?nouveau=1') }}">Ouvrir un ticket</a>
+      <small>Gardé avec votre nom et l'heure. Rien ne s'efface : une conclusion changée ou retirée reste dans l'historique.</small>
+      {% if m.avant %}<div class="g-histo"><b>Avant</b><ol>{% for v in m.avant %}<li{% if v.phrase %} title="{{ v.phrase }}"{% endif %}><span aria-hidden="true">{{ v.signe }}</span> {{ v.mot }}{% if v.phrase %}{{ ' — ' if v.mot }}{{ v.phrase }}{% endif %}{% if v.texte %} — « {{ v.texte }} »{% endif %}</li>{% endfor %}</ol></div>{% endif %}
+    </form>
+  </details>
+
+  {% if m.signature and m.signature.jour %}<small class="g-signature" title="{{ m.signature.phrase }}">{{ m.signature.qui }}<br>{{ m.signature.jour }}</small>{% endif %}
+  {% if m.a_revoir %}<span class="cc-marque cc-alerte" title="La situation a changé depuis ce verdict : à revoir" tabindex="0" role="img" aria-label="La situation a changé depuis ce verdict : à revoir">!</span>{% endif %}
+</div>
+{%- endmacro %}
+
+{% from '_tickets_note.html' import amorce as note_amorce %}
+{% macro fenetre_note(retour) -%}
+<div class="fenetre" id="fenetre-note" role="dialog" aria-modal="true" aria-labelledby="fen-note-titre" hidden>
+<form class="f-boite moyenne" method="post" action="{{ adresse('/controle/cellule') }}">
+  <input type="hidden" name="geste" value="modifier"><input type="hidden" name="retour" value="{{ retour }}">
+  <input type="hidden" name="niveau" value="" data-recoit="niveau"><input type="hidden" name="sujet_id" value="" data-recoit="sujet_id"><input type="hidden" name="controle" value="" data-recoit="controle"><input type="hidden" name="texte_machine" value="" data-recoit="texte_machine">
+  <div class="f-tete"><h2 id="fen-note-titre">Je modifie ce texte</h2><button type="button" class="f-fermer" data-fermer aria-label="Fermer">×</button></div>
+  <div class="f-corps"><p class="f-question">Ce que j'écris remplace le texte de CoproScope sur cette case. Le sien reste gardé, derrière ⚙.</p>
+    <label class="champ-bloc"><span>Mon texte</span><textarea rows="4" name="texte" maxlength="2000" data-recoit="texte"></textarea></label>
+    {{ note_amorce(true, none) }}
+  </div>
+  <div class="f-pied"><span class="discret">Rien ne s'écrit avant « Enregistrer ».</span><button type="button" class="bouton" data-fermer>Annuler</button><button type="submit" class="bouton principal">Enregistrer</button></div>
+</form></div>
+<script src="/static/tickets_fenetres.js?v=20261121-ecrans-v7" defer></script>
+<script src="/static/cellule_controle.js?v=20261220-ctl1-socle" defer></script>
+{%- endmacro %}

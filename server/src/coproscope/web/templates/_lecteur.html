@@ -1,0 +1,171 @@
+{% set L = lecteur %}
+{% set P = L.piece %}
+{% macro lien(href) -%}
+  {{- href -}}{%- if ui_token_param -%}{{- '&' if '?' in href else '?' -}}{{- ui_token_param -}}{%- endif -%}
+{%- endmacro %}
+
+<section class="cs-lecteur" data-cs-lecteur-racine data-cs-lecteur-sujet="{{ L.sujet }}" tabindex="-1" aria-labelledby="cs-lecteur-titre">
+  <header class="cs-lecteur-tete">
+    <button type="button" class="cs-lecteur-bouton" data-cs-lecteur-retour hidden></button>
+    <div class="cs-lecteur-titre">
+      <h2 id="cs-lecteur-titre" tabindex="0" data-cs-lecteur-titre title="{{ L.titre }}">{{ L.titre }}</h2>
+
+      {% if L.sous_titre %}<p tabindex="0" title="{{ L.sous_titre }}">{{ L.sous_titre }}</p>{% endif %}
+    </div>
+    <div class="cs-lecteur-bascule" role="group" aria-label="Disposition du lecteur" data-cs-lecteur-bascule hidden>
+      <button type="button" data-cs-lecteur-mode="tiroir" aria-pressed="false" title="Le lecteur passe par-dessus la page">Tiroir</button>
+      <button type="button" data-cs-lecteur-mode="volet" aria-pressed="false" title="Le lecteur et la page se partagent la largeur">Volet</button>
+    </div>
+    <button type="button" class="cs-lecteur-fermer" data-cs-lecteur-fermer aria-label="Fermer le lecteur" hidden><span aria-hidden="true">×</span></button>
+  </header>
+
+  {% if L.genre == 'decision' %}
+
+  {% macro lien_de_piece(s) -%}
+    <a class="cs-lecteur-source-piece" data-cs-lecteur href="{{ lien(s.href) }}"{% if s.courant %} aria-current="true"{% endif %}>
+      <span class="cs-lecteur-ou">{{ s.ou }}{% if s.page %}, page {{ s.page }}{% else %}, page non notée{% endif %}</span>
+    </a>
+  {%- endmacro %}
+  <section class="cs-lecteur-sources" data-cs-lecteur-sources aria-label="Sources de la décision">
+    <h3>Sources de la décision</h3>
+    <ul>
+      {% if L.piece_de_la_decision %}
+      <li class="cs-lecteur-source est-piece-lue" data-cs-lecteur-piece-lue>
+        <span class="cs-lecteur-quoi">{{ L.piece_de_la_decision.quoi }}</span>
+        {{ lien_de_piece(L.piece_de_la_decision) }}
+      </li>
+      {% endif %}
+      {% for s in L.sources %}
+      <li class="cs-lecteur-source{{ ' est-sous' if s.sous else '' }} is-{{ s.statut }}" data-cs-lecteur-source>
+        <span class="cs-lecteur-quoi" data-cs-lecteur-source-nom>{{ s.quoi }}</span>
+        <span class="cs-lecteur-statut" data-cs-lecteur-source-statut>{{ s.statut_libelle }}</span>
+        {% if s.href %}{{ lien_de_piece(s) }}{% endif %}
+      </li>
+      {% else %}
+      {% if not L.groupes %}
+      <li class="cs-lecteur-source est-vide">Le contrôle ne connaît aucune source pour cette décision.</li>
+      {% endif %}
+      {% endfor %}
+
+      {% for g in L.groupes %}
+      <li class="cs-lecteur-source-groupe is-{{ g.statut }}" data-cs-lecteur-groupe="{{ g.statut }}">
+        <span class="cs-lecteur-source-groupe-mot">{{ g.mot }} :</span>
+        {% for n in g.cases %}<span data-cs-lecteur-groupe-nom data-statut-libelle="{{ n.statut_libelle }}">{{ n.quoi }}</span>{{ ' · ' if not loop.last else '' }}{% endfor %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% elif L.bandeau %}
+
+  {% set B = L.bandeau %}
+  <section class="cs-lecteur-bandeau" data-cs-lecteur-bandeau aria-label="D'où vient ce document">
+    <div class="cs-lecteur-bandeau-ligne" data-cs-bandeau="recu">
+      <b>Reçu</b>
+      {% for r in B.recu %}<span class="cs-lecteur-bandeau-champ{{ ' est-absent' if r.absent else '' }}"><span class="cs-lecteur-bandeau-nom">{{ r.libelle }}</span> {{ r.valeur }}</span>{% endfor %}
+    </div>
+    <div class="cs-lecteur-bandeau-ligne" data-cs-bandeau="range">
+      <b>Rangé</b>
+      {% if B.range %}
+      <nav aria-label="Où ce document est rangé">
+        <ol class="cs-lecteur-fil">
+          {% for niveau in B.range %}<li>{% if niveau.href %}<a href="{{ lien(niveau.href) }}">{{ niveau.libelle }}</a>{% else %}<span aria-current="page">{{ niveau.libelle }}</span>{% endif %}</li>{% endfor %}
+        </ol>
+      </nav>
+      {% else %}<span class="cs-lecteur-bandeau-champ est-absent">{{ B.non_range }}</span>{% endif %}
+    </div>
+    <div class="cs-lecteur-bandeau-ligne" data-cs-bandeau="sert">
+      <b>{{ B.sert_titre }}</b>
+      {% if B.sert.decisions %}
+      <ul class="cs-lecteur-citepar" data-cs-lecteur-citepar>
+        {% for d in B.sert.decisions %}<li><a data-cs-lecteur href="{{ lien(d.href) }}" title="{{ d.role }} : {{ d.titre }}">{{ d.titre }}</a></li>{% endfor %}
+      </ul>
+      {% else %}<span class="cs-lecteur-bandeau-champ est-absent" data-cs-bandeau-absence="{{ B.sert.etat }}">{{ B.sert.phrase }}</span>{% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="cs-lecteur-barre">
+    {% if L.onglets %}
+    <nav class="cs-lecteur-onglets" aria-label="Pièces citées">
+      {% for o in L.onglets %}
+
+      <a data-cs-lecteur href="{{ lien(o.href) }}" title="{{ o.libelle }}"{% if o.actif %} class="actif" aria-current="page"{% endif %}>
+        {{- o.libelle -}}
+        {%- if o.resiste %} <span class="cs-lecteur-resiste">ne s'affiche pas</span>{% endif -%}
+      </a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+    {% if P and P.affichable %}
+    <div class="cs-lecteur-outils" data-cs-lecteur-outils hidden>
+      <label>page <input type="number" inputmode="numeric" min="1" max="{{ P.nombre }}" value="{{ P.arrivee }}" data-cs-lecteur-saisie aria-label="Aller à la page"></label>
+      <span>sur {{ P.nombre }}</span>
+      <span class="cs-lecteur-zoom" role="group" aria-label="Taille d'affichage">
+        <button type="button" data-cs-lecteur-zoom="moins" aria-label="Réduire">−</button>
+        <button type="button" data-cs-lecteur-zoom="largeur" data-cs-lecteur-zoom-libelle>Largeur</button>
+        <button type="button" data-cs-lecteur-zoom="plus" aria-label="Agrandir">+</button>
+      </span>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if P and P.affichable %}
+
+  <p class="cs-lecteur-endroit" role="status">
+    {%- if P.ecart %}{{ P.ecart }}
+    {%- elif P.niveau == 'page_demandee' %}Ouverte à la page {{ P.arrivee }} sur {{ P.nombre }}.
+    {%- elif P.niveau == 'page_citee' %}Ouverte à la page {{ P.arrivee }} sur {{ P.nombre }} : la première page sur laquelle la décision s'appuie dans cette pièce.
+    {%- elif P.niveau == 'page_hors_bornes' %}Pour cette décision, CoproScope indique la page {{ P.hors_bornes }}, que cette pièce n'a pas : elle s'ouvre à la première page, et l'écart reste à trancher.
+    {%- elif P.niveau == 'sans_page_notee' %}Pour cette décision, CoproScope ne sait pas quelle page de cette pièce ouvrir : il ouvre la première. Faites défiler la pièce pour trouver la décision.
+    {%- elif P.niveau == 'piece_non_citee' %}Cette décision ne s'appuie pas sur cette pièce : elle s'ouvre à la première page.
+    {%- else %}Ouverte à la première page.
+    {%- endif %}
+    {% if P.empreinte == 'a_verifier' %} Le fichier a changé depuis son classement : assurez-vous que c'est bien la pièce attendue.{% endif %}
+  </p>
+  {% if P.arrivee > 1 %}
+  <noscript><p class="cs-lecteur-endroit"><a href="#lecteur-page-{{ P.arrivee }}">Aller à la page {{ P.arrivee }}</a></p></noscript>
+  {% endif %}
+  {% endif %}
+
+  <div class="cs-lecteur-zone">
+    {% if P and P.affichable %}
+    <div class="cs-lecteur-doc" data-cs-lecteur-doc tabindex="0" aria-label="{{ P.libelle }}, {{ P.nombre }} page{{ 's' if P.nombre > 1 else '' }}">
+      <div class="cs-lecteur-pages" data-cs-lecteur-pages data-arrivee="{{ P.arrivee }}">
+        {% for p in P.pages %}
+        <figure class="cs-lecteur-feuille{{ ' est-citee' if p.citee else '' }}" id="lecteur-page-{{ p.n }}" data-page="{{ p.n }}">
+          {% if p.citee %}
+          <figcaption class="cs-lecteur-citee">La décision s'appuie sur cette page{% if p.cite_par %} : {{ p.cite_par }}{% endif %}</figcaption>
+          {% endif %}
+          <img src="{{ p.src }}" srcset="{{ p.srcset }}" sizes="(min-width: 1100px) 860px, 96vw"
+               width="{{ p.largeur|round|int }}" height="{{ p.hauteur|round|int }}"
+               alt="Page {{ p.n }} sur {{ P.nombre }}" loading="{{ 'eager' if p.proche else 'lazy' }}" decoding="async">
+          <span class="cs-lecteur-folio" aria-hidden="true">{{ p.n }} / {{ P.nombre }}</span>
+        </figure>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="cs-lecteur-marques" data-cs-lecteur-marques aria-hidden="true" hidden></div>
+    <button type="button" class="cs-lecteur-revenir" data-cs-lecteur-revenir hidden></button>
+    {% elif P %}
+    <div class="cs-lecteur-carte" role="status">
+      <h3>{{ P.titre_de_carte }}</h3>
+      {% if P.conseil %}<p>{{ P.conseil }}</p>{% endif %}
+      <dl>
+        <dt>Pièce</dt><dd>{{ P.libelle }}</dd>
+        {% if P.pages_connues %}<dt>Pages</dt><dd>{{ P.pages_connues }} selon le classement</dd>{% endif %}
+      </dl>
+
+      {% if P.texte_href %}
+      <p><a class="button-link" href="{{ lien(P.texte_href) }}">Lire le texte de cette pièce</a></p>
+      {% elif P.nulle_part %}
+      <p data-cs-lecteur-nulle-part>Pour le moment, CoproScope ne montre cette pièce nulle part : ni dans ce lecteur, ni sur sa fiche.</p>
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="cs-lecteur-carte" role="status">
+      <h3>Aucune pièce à montrer</h3>
+      <p>Ouvrez une pièce depuis une décision du contrôle, ou depuis la liste des documents.</p>
+    </div>
+    {% endif %}
+  </div>
+</section>

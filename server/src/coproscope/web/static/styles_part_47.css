@@ -1,0 +1,140 @@
+.cs-shell .cs-topbar {
+  padding-right: 52px;
+}
+
+body[data-cs-lecteur-mode="volet"] .cs-topbar {
+  position: relative;
+}
+
+.cs-remarque {
+  position: absolute;
+  top: 0;
+  right: 10px;
+  bottom: 0;
+  display: flex;
+  width: 32px;
+  align-items: center;
+}
+
+.cs-remarque-bulle {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #475467;
+  cursor: pointer;
+}
+
+.cs-remarque-bulle:hover,
+.cs-remarque-bulle[aria-expanded="true"] {
+  background: #eef2f7;
+  color: #1d4ed8;
+}
+
+.cs-remarque-bulle:focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.cs-remarque-bulle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cs-remarque-panneau {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: -2px;
+  z-index: 30;
+  width: min(340px, calc(100vw - 24px));
+  padding: 12px;
+  border: 1px solid #dce3ec;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, .14);
+  color: #101828;
+  font-size: 14px;
+}
+
+.cs-remarque-panneau[hidden] {
+  display: none;
+}
+
+.cs-remarque-panneau form {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.cs-remarque-panneau label {
+  font-weight: 600;
+}
+
+.cs-remarque-panneau textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 92px;
+  padding: 8px;
+  border: 1px solid #667085;
+  border-radius: 6px;
+  font: inherit;
+  resize: vertical;
+}
+
+.cs-remarque-note,
+.cs-remarque-etat {
+  margin: 0;
+  color: #475467;
+  font-size: 13px;
+}
+
+.cs-remarque-etat:empty {
+  display: none;
+}
+
+.cs-remarque-etat--echec {
+  color: #b42318;
+  font-weight: 600;
+}
+
+.cs-remarque-gestes {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.cs-remarque-gestes button {
+  padding: 6px 14px;
+  border: 1px solid #667085;
+  border-radius: 6px;
+  background: #fff;
+  color: #101828;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cs-remarque-gestes .cs-remarque-garder {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+  color: #fff;
+}
+
+.cs-remarque-gestes button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.cs-remarque-gestes button:focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 2px;
+}

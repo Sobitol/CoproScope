@@ -1,0 +1,80 @@
+{% from "_symbole.html" import symbole %}
+{% set _jeton = ('&' ~ ui_token_param) if ui_token_param else '' %}
+{% set _jeton_seul = ('?' ~ ui_token_param) if ui_token_param else '' %}
+{% macro lien(href) %}{{ href }}{{ _jeton if '?' in href else _jeton_seul }}{% endmacro %}
+
+<section class="cs-explorateur" id="cs-explorateur" aria-label="Documents rangés" data-cs-a-cote-du-lecteur data-cs-explorateur>
+  {% if arbre.pas_encore_lus %}<p class="cs-explorateur-a-lire"><a href="/documents/non-lus{{ _jeton_seul }}" data-cs-pas-encore-lus>{{ arbre.phrase_a_lire }}</a></p>{% endif %}
+  <div class="cs-explorateur-grille">
+    <details class="cs-explorateur-dossiers" open>
+      <summary>Dossiers</summary>
+      <nav class="cs-explorateur-arbre" aria-label="Dossiers des documents">
+        <a class="cs-explorateur-racine" href="{{ lien(arbre.racine.href) }}"{% if arbre.racine.actif %} aria-current="true"{% endif %}>{{ symbole("dossier-ouvert") }}<b>Documents</b></a>
+        <ul>
+          {% for f in arbre.familles %}
+          <li><a class="{{ 'cs-explorateur-filtre' if f.n else 'cs-explorateur-filtre-vide' }}" href="{{ lien(f.href) }}"{% if f.actif %} aria-current="true"{% endif %}>{{ symbole("dossier-ouvert" if f.ouverte else "dossier") }}<span>{{ f.libelle }} <small>{{ f.n }}</small></span></a>
+            {%- if f.ouverte and f.exercices %}
+            <ul>
+              {% for e in f.exercices %}
+              <li><a class="cs-explorateur-exercice" href="{{ lien(e.href) }}"{% if e.actif %} aria-current="true"{% endif %}>{{ symbole("dossier-ouvert" if e.actif else "dossier") }}<span>{{ e.libelle }} <small>{{ e.n }}</small></span></a></li>
+              {% endfor %}
+            </ul>
+            {%- endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </details>
+    <div class="cs-explorateur-liste">
+      <p class="cs-explorateur-chemin" data-cs-chemin>
+        {%- if arbre.recherche %}<span data-cs-recherche>{{ arbre.recherche.phrase }}</span>
+        {%- else %}
+        {%- for etape in arbre.chemin %}{% if not loop.first %} <span class="cs-sep" aria-hidden="true">›</span> {% endif %}{% if loop.last %}<span aria-current="page">{{ etape.libelle }}</span>{% else %}<a href="{{ lien(etape.href) }}">{{ etape.libelle }}</a>{% endif %}{% endfor %}
+        {%- if arbre.remonter %} <a class="cs-remonter" href="{{ lien(arbre.remonter) }}">↑ Remonter d'un niveau</a>{% endif %}
+        {%- endif %}</p>
+      {% if arbre.tri_non_garde %}<p class="cs-explorateur-tri-non-garde" role="status">{{ arbre.tri_non_garde }}</p>{% endif %}
+      <div class="cs-explorateur-cadre">
+        <table class="cs-explorateur-table">
+          <thead><tr>
+            {%- for t in arbre.tetes %}
+            <th scope="col" aria-sort="{{ t.aria_sort }}" data-cs-tri-colonne="{{ t.cle }}">
+              {%- if t.triable -%}
+              <form class="cs-tri" method="post" action="/documents/tri{{ _jeton_seul }}" data-cs-tri>
+                <input type="hidden" name="colonne" value="{{ t.cle }}">
+                <input type="hidden" name="famille" value="{{ arbre.selection.famille }}">
+                <input type="hidden" name="exercice" value="{{ arbre.selection.exercice }}">
+                <button type="submit" class="cs-tri-tete">{{ t.libelle }}<span class="cs-tri-fleche" aria-hidden="true">{{ t.fleche }}</span>{% if t.sens %}<span class="sr-only">, rangé {{ t.sens }}</span>{% endif %}</button>
+              </form>
+              {%- else %}{{ t.libelle }}{% endif -%}
+            </th>
+            {%- endfor %}
+          </tr></thead>
+          <tbody>
+            {% for d in arbre.dossiers %}
+            <tr class="cs-explorateur-ligne-dossier{{ ' cs-dossier-vide' if d.vide else '' }}" data-cs-dossier>
+              <td><div class="cs-avec-symbole">{{ symbole("dossier") }}<div><a class="cs-explorateur-titre" href="{{ lien(d.href) }}">{{ d.libelle }}</a><span class="cs-ligne2">Dossier · {{ d.compte }}</span></div></div></td>
+              {% for t in arbre.tetes[1:] %}<td></td>{% endfor %}
+            </tr>
+            {% endfor %}
+            {% for p in arbre.pieces %}
+            <tr data-cs-document="{{ p.doc_id }}" class="cs-explorateur-ligne-piece">
+              <td><div class="cs-avec-symbole">{{ symbole(p.genre) }}<div>
+                {%- if p.lecteur_href %}<a class="cs-explorateur-titre" data-cs-lecteur data-cs-document-lien href="{{ p.lecteur_href }}{{ _jeton }}">{{ p.titre }}</a> <span class="cs-document-ouvert" data-cs-document-ouvert hidden>ouvert dans le lecteur</span>
+                {%- else %}<span class="cs-explorateur-titre">{{ p.titre }}</span>{% endif %}
+                <span class="cs-ligne2">{{ p.ligne2 }}</span></div></div></td>
+              <td><span data-cs-tete="{{ arbre.tetes[1].libelle }}">{{ p.date }}</span></td>
+              <td><span data-cs-tete="{{ arbre.tetes[2].libelle }}">{{ p.entree }}</span></td>
+              {%- for c in [p.recu, p.de] %}
+              <td data-cs-arrivee="{{ c.libelle }}"{% if c.absent %} title="{{ c.survol }}"{% endif %}><span{% if c.absent %} class="cs-non-etabli"{% endif %}>{{ c.texte }}</span></td>
+              {%- endfor %}
+              <td data-cs-cite><div data-cs-tete="{{ arbre.tetes[-1].libelle }}">{% for c in p.cites %}<span class="cs-cite"><span class="cs-puce-ticket">{{ c.numero }}</span> <span class="cs-objet-ticket">{{ c.objet }}</span></span>{% else %}<span class="cs-sans-cite">{{ arbre.vide_cite }}</span>{% endfor %}</div></td>
+            </tr>
+            {% endfor %}
+            {% if arbre.vide %}<tr><td colspan="{{ arbre.tetes|length }}" class="cs-vide-liste">{{ arbre.vide }}</td></tr>{% endif %}
+          </tbody>
+        </table>
+      </div>
+      {% if arbre.note_cite and arbre.pieces %}<p class="cs-explorateur-note-cite" data-cs-note-cite>{{ arbre.note_cite }}</p>{% endif %}
+    </div>
+  </div>
+</section>

@@ -1,0 +1,2 @@
+{% if fichier.ecrit %}<p class="fcp-ecrit" role="status">C'est fait : le fichier est maintenant à l'état n° {{ fichier.ecrit }}.</p>{% endif %}
+{% if fichier.refus_seul %}<p class="fcp-alerte" role="alert">Rien n'a changé dans le fichier : {{ fichier.refus_seul }}.</p>{% endif %}

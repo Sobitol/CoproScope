@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{% block topbar_title %}{{ ecran_en_pause.nom }}{% endblock %}
+{% block content %}
+<section class="panel cs-page-en-pause" aria-labelledby="cs-en-pause-titre">
+  <h2 id="cs-en-pause-titre">{{ ecran_en_pause.nom }} : en pause</h2>
+  <p>{{ ecran_en_pause.raison }}</p>
+  <p class="hint">Cette page reviendra d'elle-même dans le menu quand votre copropriété aura de quoi la remplir.</p>
+</section>
+{% endblock %}

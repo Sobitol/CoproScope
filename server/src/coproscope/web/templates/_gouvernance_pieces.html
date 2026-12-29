@@ -1,0 +1,84 @@
+{% macro icone(nom) -%}
+{%- if nom == 'dossier' -%}<svg class="gp-sy gp-sy-dossier" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 5.5C2.5 4.7 3.1 4 4 4h3.6l1.7 2H16c.8 0 1.5.7 1.5 1.5V15c0 .8-.7 1.5-1.5 1.5H4c-.9 0-1.5-.7-1.5-1.5z"/><path class="trait" d="M2.5 8.5h15"/></svg>
+{%- elif nom == 'dossier-ouvert' -%}<svg class="gp-sy gp-sy-dossier-ouvert" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 16V5.5C2.5 4.7 3.1 4 4 4h3.6l1.7 2H15c.8 0 1.5.7 1.5 1.5V9H4.6c-.4 0-.7.3-.8.7z"/><path class="devant" d="M4.6 9h13.2c.5 0 .8.4.7.9l-1.7 5.9c-.1.4-.5.7-1 .7H3.3c-.5 0-.8-.4-.7-.9l1.3-5.9c.1-.4.4-.7.7-.7z"/></svg>
+{%- elif nom == 'document' -%}<svg class="gp-sy gp-sy-document" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h6.8l3.7 3.7V17c0 .3-.2.5-.5.5H5c-.3 0-.5-.2-.5-.5V3c0-.3.2-.5.5-.5z"/><path class="trait" d="M11.8 2.5v3.7h3.7M7 10h6M7 12.5h6M7 15h3.5"/></svg>
+{%- elif nom == 'pages' -%}<svg class="gp-sy gp-sy-pages" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h10.5V17.5H5z"/><path class="trait" d="M7 6h6.5M7 8.5h6.5M7 11h6.5M7 13.5h4"/><path class="trait marque" d="M3 5.5v9"/></svg>
+{%- elif nom == 'pile' -%}<svg class="gp-sy gp-sy-pile" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 1.5h6l3 3v10.5h-9z"/><path d="M4 4.5h6.5l3 3V18.5H4z"/><path class="trait" d="M6 11h5.5M6 13.5h5.5"/></svg>
+{%- else -%}<svg class="gp-sy gp-sy-autre" viewBox="0 0 20 20" aria-hidden="true"><circle class="trait" cx="10" cy="10" r="6" stroke-dasharray="2 2"/></svg>
+{%- endif -%}
+{%- endmacro %}
+{% macro formulaire(g, retour) -%}
+<form class="gp-g" method="post" action="{{ cc.adresse('/controle-gouvernance/piece') }}"><input type="hidden" name="retour" value="{{ retour }}">{% for nom, valeur in g.champs.items() %}<input type="hidden" name="{{ nom }}" value="{{ valeur }}">{% endfor %}<button type="submit" class="gp-b {{ g.classe }}"{% if g.survol %} title="{{ g.survol }}"{% endif %}>{{ g.libelle }}</button></form>
+{%- endmacro %}
+{% macro menu(m, retour) -%}
+<button type="button" class="gp-b gp-menu-bouton" id="{{ m.id }}-b" data-gp-ouvre="{{ m.id }}" aria-haspopup="dialog" title="{{ m.bouton_titre }}" aria-label="{{ m.bouton_titre }}">{{ m.bouton }}</button>
+<dialog class="gp-boite" id="{{ m.id }}" aria-labelledby="{{ m.id }}-t" data-gp-retour="{{ m.id }}-b">
+  <h3 id="{{ m.id }}-t">{{ m.titre }}</h3><p class="gp-discret">{{ m.detail }}</p>
+  {% for g in [m.retirer, m.corbeille] if g %}<form class="gp-g" method="post" action="{{ cc.adresse('/controle-gouvernance/piece') }}"><input type="hidden" name="retour" value="{{ retour }}">{% for nom, valeur in g.champs.items() %}<input type="hidden" name="{{ nom }}" value="{{ valeur }}">{% endfor %}<button type="submit" class="gp-choix{{ ' danger' if g.champs.geste == 'corbeille' }}"><b>{{ g.libelle }}</b><span>{{ g.detail }}</span></button></form>{% endfor %}
+  <div class="gp-boite-pied"><button type="button" class="gp-b mini" data-gp-ferme>{{ m.annuler }}</button></div>
+</dialog>
+{%- endmacro %}
+{% macro tiroir(c, retour) -%}
+<button type="button" class="gp-b bouton" id="{{ c.id }}-b" data-gp-ouvre="{{ c.id }}" aria-haspopup="dialog">{{ c.bouton }}</button>
+<dialog class="gp-tiroir" id="{{ c.id }}" aria-labelledby="{{ c.id }}-t" data-gp-retour="{{ c.id }}-b">
+  <div class="gp-t-haut"><div class="gp-t-nav"><button type="button" class="gp-b bouton" data-gp-ferme>{{ c.revenir }}</button><button type="button" class="gp-b bouton" data-gp-ferme>{{ c.fermer }}</button></div>
+    <h2 id="{{ c.id }}-t">{{ c.titre }}</h2>
+    <div class="gp-t-onglets">{% for o in c.onglets %}<span class="gp-t-onglet">{{ o }}</span>{% endfor %}<span class="gp-t-mode">{{ c.mode }}</span></div></div>
+  <div class="gp-t-corps">{% for f in c.feuilles %}<figure class="gp-feuille"><figcaption>{{ f.legende }}</figcaption><img src="{{ cc.adresse(f.image) }}" alt="{{ f.nom }}" loading="lazy"></figure>{% endfor %}</div>
+  <form class="gp-t-bas gp-g" method="post" action="{{ cc.adresse('/controle-gouvernance/piece') }}"><input type="hidden" name="retour" value="{{ retour }}">{% for nom, valeur in c.champs.items() %}<input type="hidden" name="{{ nom }}" value="{{ valeur }}">{% endfor %}
+    <label for="{{ c.id }}-r">{{ c.aide }}</label><input type="text" id="{{ c.id }}-r" name="raison" maxlength="300" autocomplete="off" placeholder="{{ c.defaut }}">
+    <div class="gp-t-choix">{% for x in c.choix %}<button type="submit" class="gp-b bouton" name="doc" value="{{ x.doc }}">{{ x.libelle }}</button>{% endfor %}<button type="button" class="gp-b mini" data-gp-ferme>{{ c.plus_tard }}</button></div></form>
+</dialog>
+{%- endmacro %}
+{% macro recherche(r, retour) -%}
+<button type="button" class="gp-b {{ r.classe }}" id="{{ r.id }}-b" data-gp-ouvre="{{ r.id }}" aria-haspopup="dialog">{{ r.bouton }}</button>
+<dialog class="gp-recherche" id="{{ r.id }}" aria-label="{{ r.etiquette }}" data-gp-retour="{{ r.id }}-b">
+  <form class="gp-g" method="post" action="{{ cc.adresse('/controle-gouvernance/piece') }}"><input type="hidden" name="retour" value="{{ retour }}">{% for nom, valeur in r.champs.items() %}<input type="hidden" name="{{ nom }}" value="{{ valeur }}">{% endfor %}<input type="hidden" name="doc" value="" data-gp-doc>
+    <div class="gp-r-saisie"><span class="gp-r-filtre">{{ r.filtre }}</span><input type="text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" data-gp-champ data-recherche-vue="{{ r.vue }}" placeholder="{{ r.placeholder }}"></div>
+    <div class="note-liste" data-gp-liste hidden></div>
+    <p class="gp-r-aide"><kbd>{{ r.touche }}</kbd>{{ r.aide }}</p>
+  </form>
+</dialog>
+{%- endmacro %}
+{% macro pieces(p, mots, retour) %}
+<div class="gp" data-noeud="{{ p.noeud }}">
+  <header class="gp-tete"><h2>{{ mots.titre }}</h2><p>{{ mots.phrase }}</p></header>
+  <div class="gp-grille">
+    <nav class="gp-arbre" aria-label="{{ mots.arbre }}">
+      {% for n in p.arbre %}{% if n.titre %}<p class="gp-ar-titre">{{ n.titre }}</p>
+      {% else %}<a class="gp-n{{ n.niveau }}" href="{{ cc.adresse(n.href) }}"{% if n.courant %} aria-current="page"{% endif %}>{{ icone(n.icone) }}<span>{% if n.niveau == 0 %}<b>{{ n.libelle }}</b>{% else %}{{ n.libelle }}{% endif %}{% if n.compte is not none %} <small>{{ n.compte }}</small>{% endif %}</span></a>
+      {% endif %}{% endfor %}
+    </nav>
+    <div class="gp-droite">
+      <p class="gp-chemin">{% for m in p.fil %}{% if not loop.first %}<span class="gp-sep" aria-hidden="true">›</span> {% endif %}{% if m.href %}<a href="{{ cc.adresse(m.href) }}">{{ m.libelle }}</a>{% else %}<span aria-current="page">{{ m.libelle }}</span>{% endif %}{% endfor %}{% if p.haut %} <a class="gp-remonter" href="{{ cc.adresse(p.haut) }}">{{ mots.remonter }}</a>{% endif %}</p>
+      {% if p.avertissement %}<p class="gp-aver" role="status">{{ p.avertissement }}</p>{% endif %}
+      {% for b in p.bannieres %}<p class="gp-banniere {{ b.classe }}">{% if b.classe == 'annul' %}<b>{{ b.texte }}</b>{% else %}{{ b.texte }}{% endif %}{% if b.lien %} <a href="{{ cc.adresse(b.lien.href) }}"{% if b.classe == 'annul' %} data-cs-lecteur{% endif %}>{{ b.lien.texte }}</a>{% endif %}{{ b.apres }}</p>{% endfor %}
+      <div class="gp-cadre"><table class="gp-table">
+        <colgroup><col><col class="gp-c-date"><col class="gp-c-etat"><col class="gp-c-gestes"></colgroup>
+        <thead><tr><th scope="col">{{ mots.col_nom }}</th><th scope="col">{{ mots.col_date }}</th><th scope="col">{{ mots.col_etat }}</th><th scope="col"><span class="gp-sr">{{ mots.col_gestes }}</span></th></tr></thead>
+        <tbody>
+        {% for l in p.lignes %}
+          {% if l.genre == 'dossier' %}
+          <tr class="gp-dossier"><td><div class="gp-avs">{{ icone('dossier') }}<div><a class="gp-titre" href="{{ cc.adresse(l.href) }}">{{ l.titre }}</a><span class="gp-l2">{{ l.l2 }}</span></div></div></td>
+            <td>{{ l.date }}</td><td><div class="gp-pastilles">{% for x in l.pastilles %}<span class="gp-puce {{ x.classe }}"{% if x.titre %} title="{{ x.titre }}"{% endif %}>{{ x.texte }}</span>{% endfor %}</div></td><td></td></tr>
+          {% else %}
+          <tr class="gp-piece {{ l.classe }}"><td class="gp-prof{{ l.prof }}"><div class="gp-avs">{{ icone(l.icone) }}<div>
+              {% if l.href %}<a class="gp-titre" data-cs-lecteur href="{{ cc.adresse(l.href) }}">{{ l.titre }}</a>{% elif l.gras %}<b>{{ l.titre }}</b>{% else %}<span class="gp-titre-m">{{ l.titre }}</span>{% endif %}
+              <span class="gp-l2">{{ l.l2 }}{% if l.loi %} · <span class="gp-loi" tabindex="0" title="{{ l.loi.survol }}" data-bulle="{{ l.loi.survol }}">{{ l.loi.texte }}</span>{% endif %}</span></div></div></td>
+            <td>{{ l.date }}</td>
+            <td>{% if l.etat %}<span class="gp-puce {{ l.etat.classe }}"{% if l.etat.pourquoi and l.etat.classe == 'e-rien' %} title="{{ l.etat.pourquoi }}"{% endif %}>{{ l.etat.texte }}</span>{% if l.etat.pourquoi and l.etat.classe != 'e-rien' %}<span class="gp-pourquoi">{{ l.etat.pourquoi }}</span>{% endif %}{% endif %}</td>
+            <td><div class="gp-gestes">{% for g in l.gestes|default([]) %}{% if g.menu %}{{ menu(g.menu, retour) }}{% elif g.comparer %}{{ tiroir(g.comparer, retour) }}{% elif g.recherche %}{{ recherche(g.recherche, retour) }}{% else %}{{ formulaire(g, retour) }}{% endif %}{% endfor %}</div></td></tr>
+          {% endif %}
+        {% else %}
+          <tr><td colspan="4" class="gp-vide">{{ p.vide }}</td></tr>
+        {% endfor %}
+        </tbody></table></div>
+    </div>
+  </div>
+  {% if p.annonce %}<div class="gp-annonce{{ ' refus' if p.annonce.refus }}" role="status" data-gp-annonce><span>{{ p.annonce.texte }}</span>{% if p.annonce.defaire %}{{ formulaire(p.annonce.defaire, retour) }}{% endif %}</div>{% endif %}
+</div>
+<script src="/static/tickets_note_phrases.js?v=20261218-tic9-note-2" defer></script>
+<script src="/static/tickets_note_liste.js?v=20261218-tic9-note-2" defer></script>
+<script src="/static/gouvernance_gestes.js?v=20261225-entree-sans-envoi" defer></script>
+<script src="/static/gouvernance_recherche.js?v=20261221-gouv-gestes" defer></script>
+{% endmacro %}

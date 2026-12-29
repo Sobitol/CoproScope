@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block topbar_title %}Contrôle des comptes{% endblock %}
+{% block content %}
+{% import "_comptes_ctl1_tableau.html" as tab with context %}
+{% import "_comptes_ctl1_synthese.html" as syn with context %}
+{% import "_cellule_controle.html" as cc with context %}
+{% set c = comptes %}
+<div class="cs-controle-page cs-page-grid">
+<section class="cpt tk" data-ecran="comptes">
+  <div class="v3-blocs v4-bandeau">
+    {% include "_controle_onglets.html" %}
+    <nav class="v4-bandeau-blocs" aria-label="Les blocs de la page">
+      {% for b in c.blocs %}<a class="v3-bloc-bouton{{ ' is-actif' if b.actif }}" href="{{ cc.adresse('/comptes?exercice=' ~ c.exercice ~ '&bloc=' ~ b.cle) }}"{% if b.actif %} aria-current="page"{% endif %}><span class="v4-nom" data-court="{{ b.court }}">{{ b.mot }}</span>{% if b.cle != 'synthese' %} <span class="v3-nb">{{ b.n }}</span>{% endif %}{% if b.alertes %}<span class="v3-nb-alerte" title="alertes sans verdict">{{ b.alertes }} ⚠</span>{% endif %}</a>{% endfor %}
+    </nav>
+    <span class="v3-espace"></span>
+    {% if c.tete_bloc.sans_nom %}<span class="cpt-sans-nom" title="{{ c.tete_bloc.sans_nom }} — {{ c.tete_bloc.sans_nom_titre }}" tabindex="0">⚠ <span class="v4-lib">{{ c.tete_bloc.sans_nom }}</span></span>{% endif %}
+    <a class="g-bouton v4-demande{{ ' is-en-cours' if c.demande.n }}" href="{{ cc.adresse('/tickets') }}" title="{{ c.demande.titre }}"><span class="v4-lib">{{ c.demande.libelle }}</span><span class="v4-ico" aria-hidden="true">✉</span> <span class="g-pastille">{{ c.demande.n }}</span></a>
+    <button type="button" class="g-bouton g-principal" disabled title="{{ c.rapport.titre }}"><span class="v4-lib">{{ c.rapport.libelle }}</span><span class="v4-ico" aria-hidden="true">▤</span></button>
+    <details class="cpt-aide"><summary class="g-bouton" aria-label="Aide" title="Aide">?</summary>
+      <div class="cpt-aide-corps"><h2>Aide au contrôle des comptes</h2>
+        <p>{{ c.aide.phrase_machine }}</p><ul>{% for signe, mot in c.aide.signes %}<li><b>{{ signe }}</b> {{ mot|lower }}</li>{% endfor %}</ul>
+        <p>{{ c.aide.phrase_personne }}</p><ul>{% for signe, mot in c.aide.verdicts %}<li><span aria-hidden="true">{{ signe }}</span> {{ mot|lower }}</li>{% endfor %}</ul>
+        <h3>{{ c.mots.aide_meme_contenu }}</h3><p>{{ c.mots.aide_meme_contenu_texte }}</p>
+        <button type="button" class="g-bouton" disabled aria-disabled="true" title="{{ c.mots.aide_comparer_titre }}">{{ c.mots.aide_comparer }}</button></div></details>
+  </div>
+  {% if refus %}<p class="cc-refus" role="alert">{{ refus }}</p>{% endif %}
+  <section class="panel" id="bloc-{{ c.bloc }}">
+    <div class="panel-head"><h3>{{ c.tete_bloc.titre }}</h3>{% if c.tete_bloc.sources %}<span>{{ c.tete_bloc.sources }}</span>{% endif %}</div>
+    {% if c.bloc == 'synthese' %}{{ syn.synthese(c, retour) }}{% else %}{{ tab.tableau(c, gardees, retour) }}{% endif %}
+  </section>
+
+  {{ cc.fenetre_note(retour) }}
+  {% if c.bloc != 'synthese' %}{{ tab.fenetre_preuve(c, retour) }}{% if c.lignes|selectattr('preuves')|list %}{{ tab.fenetre_rattacher(c, retour) }}{% endif %}{% endif %}
+</section>
+</div>
+<script src="/static/tickets_canevas.js?v=20261224-retablir" defer></script>
+{% endblock %}

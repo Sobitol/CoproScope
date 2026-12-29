@@ -1,0 +1,10 @@
+{% macro amorce(ici, saisie) -%}
+<script type="application/json" id="note-donnees">
+{{ note_donnees()|tojson }}
+</script>
+<input type="hidden" name="brouillon" value="{{ (saisie or {}).get('brouillon', '') if ici else '' }}">
+<script src="/static/tickets_note_modele.js?v=20261218-tic9-note" defer></script>
+<script src="/static/tickets_note_phrases.js?v=20261218-tic9-note-2" defer></script>
+<script src="/static/tickets_note_liste.js?v=20261218-tic9-note-2" defer></script>
+<script src="/static/tickets_note.js?v=20261218-tic9-note-2" defer></script>
+{%- endmacro %}

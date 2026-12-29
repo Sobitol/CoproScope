@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block topbar_title %}Lecteur de pièces{% endblock %}
+{% block content %}
+<div class="cs-lecteur-page" data-cs-lecteur-hote="page">
+  <div class="cs-identite-strip">
+    <strong>{{ copropriete }}</strong>
+    <span>Lecteur de pièces</span>
+
+    {% if lecteur.genre == 'decision' %}<a href="{{ token_href('/controle-gouvernance') }}">Verifier ce vote (page Contrôle)</a>{% endif %}
+    <a href="{{ token_href('/documents') }}">Tous les documents</a>
+  </div>
+
+  {% if lecteur.piece and lecteur.piece.affichable %}
+  <p class="lead">Toute la pièce est ici, page par page. Quand une décision s'appuie sur une page, la lecture commence à cette page.</p>
+  {% endif %}
+  {% include "_lecteur.html" %}
+</div>
+{% endblock %}
